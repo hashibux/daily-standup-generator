@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import confetti from "canvas-confetti";
 import {
   Plus,
   Trash2,
@@ -16,6 +17,7 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
+import CreatorFooter from "./components/CreatorFooter";
 
 const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
 
@@ -25,6 +27,63 @@ const STATUS_PRESETS = [
   { label: "✅ Completed", value: "✅ Completed" },
   { label: "🔵 In review", value: "🔵 In review" },
 ];
+
+const CELEBRATION_TOASTS = [
+  "Copied — now go touch grass 🌿",
+  "Report sent. Brain officially logged off 🧠💤",
+  "Pixels pushed. You did good ✨",
+  "Done for today — rest those eyes 👀💤",
+];
+
+const CONFETTI_COLORS = ["#25d366", "#0a84ff", "#ffd60a", "#ff453a", "#a78bfa", "#ffffff"];
+
+// Full celebration: staggered cannon volleys, ~2.6s. Skips entirely for
+// reduced-motion users (the toast alone is the reward there).
+function fireCelebration() {
+  try {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  } catch {
+    /* ignore — celebrate anyway */
+  }
+  const base = { colors: CONFETTI_COLORS, disableForReducedMotion: true, zIndex: 80 };
+  confetti({ ...base, particleCount: 90, spread: 80, startVelocity: 42, origin: { y: 0.6 } });
+  window.setTimeout(() => {
+    confetti({ ...base, particleCount: 55, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } });
+    confetti({ ...base, particleCount: 55, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } });
+  }, 180);
+  window.setTimeout(() => {
+    confetti({ ...base, particleCount: 110, spread: 110, startVelocity: 32, scalar: 0.9, origin: { y: 0.5 } });
+  }, 550);
+  window.setTimeout(() => {
+    confetti({ ...base, particleCount: 40, spread: 130, startVelocity: 26, scalar: 0.8, origin: { y: 0.4 } });
+  }, 1100);
+}
+
+function hoursMood(total) {
+  if (total <= 0) return "blank canvas — add your first hour";
+  if (total < 4) return "warming up…";
+  if (total < 8) return "half-day hero 💪";
+  if (total <= 8) return "full day — survived 🎉";
+  return "overtime legend — go home 🏠";
+}
+
+function initialDark() {
+  try {
+    const h = new Date().getHours();
+    return h >= 17 || h < 6;
+  } catch {
+    return false;
+  }
+}
+
+function eveningNow() {
+  try {
+    const h = new Date().getHours();
+    return h >= 17 || h < 5;
+  } catch {
+    return false;
+  }
+}
 
 function createEmptyProject() {
   return {
@@ -91,12 +150,13 @@ const fieldInput =
   "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
 
 export default function App() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(initialDark);
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
   const [mentions, setMentions] = useState(DEFAULT_MENTIONS);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
+  const [bubblePopKey, setBubblePopKey] = useState(0);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -125,6 +185,14 @@ export default function App() {
   const totalHours = useMemo(() => projects.reduce((s, p) => s + parseHours(p.hours), 0), [projects]);
   const message = useMemo(() => buildMessage(projects, mentions), [projects, mentions]);
   const whatsappHref = useMemo(() => `https://wa.me/?text=${encodeURIComponent(message)}`, [message]);
+  const mood = useMemo(() => hoursMood(totalHours), [totalHours]);
+  const dayProgress = useMemo(() => Math.min(totalHours / 8, 1), [totalHours]);
+
+  // Subtle preview pop — debounced so typing on phones doesn't jitter.
+  useEffect(() => {
+    const id = setTimeout(() => setBubblePopKey((k) => k + 1), 450);
+    return () => clearTimeout(id);
+  }, [message]);
 
   const updateProject = useCallback((id, field, value) => {
     setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
@@ -174,7 +242,10 @@ export default function App() {
     }
     if (ok) {
       setCopied(true);
-      setToast({ title: "Copied — paste it into WhatsApp" });
+      const pick = CELEBRATION_TOASTS[Math.floor(Math.random() * CELEBRATION_TOASTS.length)];
+      setToast({ title: pick });
+      // Finish-line moment: full confetti volley. Never blocks the copy.
+      fireCelebration();
       setTimeout(() => setCopied(false), 2000);
     } else {
       setToast({ title: "Copy failed — select the preview manually" });
@@ -185,6 +256,10 @@ export default function App() {
     setProjects([createEmptyProject()]);
     setMentions(DEFAULT_MENTIONS);
     setToast({ title: "Reset done" });
+  }, []);
+
+  const notify = useCallback((title) => {
+    setToast({ title });
   }, []);
 
   return (
@@ -201,7 +276,7 @@ export default function App() {
                 Daily Standup
               </h1>
               <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
-                Build your report. Share to WhatsApp.
+                {eveningNow() ? "Long day? Wrap this in 30 seconds 🌙" : "Build your report. Share to WhatsApp."}
               </p>
             </div>
           </div>
@@ -228,18 +303,44 @@ export default function App() {
         <section className="min-w-0 space-y-5 lg:col-span-7">
           {/* Total */}
           <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
-            <CardContent className="flex items-center justify-between gap-4 p-5">
-              <div>
-                <p className="text-[17px] font-semibold tracking-tight">Today&apos;s report</p>
-                <p className="text-[13px] text-muted-foreground">
-                  {getTodayFormattedDDMMYYYY()} · auto-added to your message
-                </p>
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[17px] font-semibold tracking-tight">Today&apos;s report</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {getTodayFormattedDDMMYYYY()} · auto-added to your message
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[28px] font-semibold tabular-nums leading-none tracking-tight">
+                    {formatNumberClean(totalHours)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{totalHours === 1 ? "hour" : "hours"}</p>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-[28px] font-semibold tabular-nums leading-none tracking-tight">
-                  {formatNumberClean(totalHours)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{totalHours === 1 ? "hour" : "hours"}</p>
+              <p className="mt-2 text-[13px] font-medium text-muted-foreground" aria-live="polite">
+                {mood}
+              </p>
+              <div className="mt-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="sr-only">Workday progress</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {formatNumberClean(Math.min(totalHours, 8))}/8h
+                  </span>
+                </div>
+                <div
+                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10"
+                  role="progressbar"
+                  aria-valuenow={Math.round(dayProgress * 100)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Workday progress toward 8 hours"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-[width] duration-500 ease-out"
+                    style={{ width: `${dayProgress * 100}%` }}
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -263,7 +364,7 @@ export default function App() {
             {projects.map((project, idx) => (
               <Card
                 key={project.id}
-                className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
+                className="animate-card-in rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
               >
                 <CardHeader className="flex-row items-center justify-between space-y-0 p-5 pb-0">
                   <div className="flex items-center gap-2.5">
@@ -342,9 +443,9 @@ export default function App() {
                             type="button"
                             onClick={() => updateProject(project.id, "status", preset.value)}
                             className={cn(
-                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
+                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-95",
                               active
-                                ? "bg-primary text-primary-foreground"
+                                ? "animate-pill-pop bg-primary text-primary-foreground"
                                 : "bg-black/[0.04] text-foreground hover:bg-black/[0.07] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
                             )}
                           >
@@ -417,8 +518,9 @@ export default function App() {
 
             <div className={cn("px-4 py-4 sm:px-5", dark ? "bg-[#0b141a]" : "bg-[#f5f5f7]")}>
               <div
+                key={bubblePopKey}
                 className={cn(
-                  "rounded-2xl rounded-tl-md p-4",
+                  "animate-bubble-pop rounded-2xl rounded-tl-md p-4",
                   dark ? "bg-[#005c4b] text-white" : "bg-white text-[#1d1d1f] shadow-sm"
                 )}
               >
@@ -472,6 +574,8 @@ export default function App() {
           </p>
         </aside>
       </main>
+
+      <CreatorFooter notify={notify} />
 
       {/* iOS-style floating banner */}
       {toast && (
