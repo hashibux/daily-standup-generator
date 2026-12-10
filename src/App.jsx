@@ -8,11 +8,7 @@ import {
   RotateCcw,
   Moon,
   Sun,
-  Clock3,
   Link2,
-  Briefcase,
-  ClipboardList,
-  Sparkles,
   AtSign,
 } from "lucide-react";
 import { cn } from "./lib/utils";
@@ -20,14 +16,12 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
-import { Badge } from "./components/ui/badge";
-import { Separator } from "./components/ui/separator";
 
 const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
 
 const STATUS_PRESETS = [
-  { label: "🟡 work in progress", value: "🟡 work in progress" },
-  { label: "🔴 Need feedback from …", value: "🔴 Need feedback from " },
+  { label: "🟡 In progress", value: "🟡 work in progress" },
+  { label: "🔴 Need feedback", value: "🔴 Need feedback from " },
   { label: "✅ Completed", value: "✅ Completed" },
   { label: "🔵 In review", value: "🔵 In review" },
 ];
@@ -93,8 +87,11 @@ function buildMessage(projects, mentions) {
   return lines.join("\n");
 }
 
+const fieldInput =
+  "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
+
 export default function App() {
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
   const [mentions, setMentions] = useState(DEFAULT_MENTIONS);
   const [copied, setCopied] = useState(false);
@@ -121,7 +118,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 3200);
+    const id = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -135,17 +132,17 @@ export default function App() {
 
   const addProject = useCallback(() => {
     setProjects((prev) => [...prev, createEmptyProject()]);
-    setToast({ title: "Project added", desc: "A new empty project block is ready." });
+    setToast({ title: "Project added" });
   }, []);
 
   const removeProject = useCallback(
     (id) => {
       if (projects.length <= 1) {
-        setToast({ title: "Cannot remove", desc: "At least one project block is required.", tone: "warn" });
+        setToast({ title: "At least one project is required" });
         return;
       }
       setProjects((prev) => prev.filter((p) => p.id !== id));
-      setToast({ title: "Project removed", desc: "The block was deleted." });
+      setToast({ title: "Project removed" });
     },
     [projects.length]
   );
@@ -177,49 +174,48 @@ export default function App() {
     }
     if (ok) {
       setCopied(true);
-      setToast({ title: "Copied to clipboard", desc: "Paste it straight into WhatsApp." });
+      setToast({ title: "Copied — paste it into WhatsApp" });
       setTimeout(() => setCopied(false), 2000);
     } else {
-      setToast({ title: "Copy failed", desc: "Select the preview text and copy manually.", tone: "warn" });
+      setToast({ title: "Copy failed — select the preview manually" });
     }
   }, [message]);
 
   const resetAll = useCallback(() => {
     setProjects([createEmptyProject()]);
     setMentions(DEFAULT_MENTIONS);
-    setToast({ title: "Reset done", desc: "Back to one empty project with default mentions." });
+    setToast({ title: "Reset done" });
   }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow">
-              <ClipboardList className="h-5 w-5" />
+      {/* Frosted Apple-style bar */}
+      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-background/70 backdrop-blur-xl backdrop-saturate-150 dark:border-white/10">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-foreground text-[17px] font-semibold text-background">
+              ✓
             </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight sm:text-xl">Daily Standup Update Generator</h1>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                shadcn edition · dark mode · share straight to WhatsApp
+            <div className="min-w-0">
+              <h1 className="truncate text-[15px] font-semibold tracking-tight sm:text-[17px]">
+                Daily Standup
+              </h1>
+              <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
+                Build your report. Share to WhatsApp.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="gap-1.5">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              Live Sync Active
-            </Badge>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex dark:bg-white/10">
+              <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+              Live
+            </span>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={() => setDark((d) => !d)}
-              aria-label="Toggle dark mode"
-              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label="Toggle appearance"
+              className="h-9 w-9 rounded-full"
             >
               {dark ? <Sun /> : <Moon />}
             </Button>
@@ -227,208 +223,216 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:py-8">
-        {/* Left column */}
-        <section className="space-y-6 lg:col-span-7">
-          <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0">
+      <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
+        {/* Form column */}
+        <section className="min-w-0 space-y-5 lg:col-span-7">
+          {/* Total */}
+          <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
+            <CardContent className="flex items-center justify-between gap-4 p-5">
               <div>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  Report Summary
-                </CardTitle>
-                <CardDescription>Today&apos;s date is added automatically (Asia/Dhaka)</CardDescription>
-              </div>
-              <div className="flex items-center gap-3 rounded-xl border bg-muted/50 px-3.5 py-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Total Hours
-                </span>
-                <span className="text-base font-bold tabular-nums text-primary">
-                  {formatNumberClean(totalHours)} {totalHours === 1 ? "hour" : "hours"}
-                </span>
-              </div>
-            </CardHeader>
-          </Card>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 px-1">
-              <div>
-                <h2 className="flex items-center gap-2 text-base font-semibold">
-                  <Briefcase className="h-4 w-4 text-muted-foreground" />
-                  Projects Worked On
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Add one or more projects with hours, delivery status, and Figma links
+                <p className="text-[17px] font-semibold tracking-tight">Today&apos;s report</p>
+                <p className="text-[13px] text-muted-foreground">
+                  {getTodayFormattedDDMMYYYY()} · auto-added to your message
                 </p>
               </div>
-              <Button onClick={addProject} className="shrink-0">
-                <Plus />
-                Add Another Project
-              </Button>
+              <div className="text-right">
+                <p className="text-[28px] font-semibold tabular-nums leading-none tracking-tight">
+                  {formatNumberClean(totalHours)}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{totalHours === 1 ? "hour" : "hours"}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Section heading */}
+          <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight">Projects</h2>
+              <p className="text-[13px] text-muted-foreground">Hours, status and Figma link per project.</p>
             </div>
-
-            <div className="space-y-4">
-              {projects.map((project, idx) => (
-                <Card key={project.id} className="overflow-hidden">
-                  <CardHeader className="flex-row items-center justify-between space-y-0 border-b pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <Badge>{String(idx + 1).padStart(2, "0")}</Badge>
-                      <CardTitle className="text-sm">
-                        {project.name.trim() ? project.name.trim() : `Project ${idx + 1}`}
-                      </CardTitle>
-                    </div>
-                    {projects.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeProject(project.id)}
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 />
-                        Remove
-                      </Button>
-                    )}
-                  </CardHeader>
-                  <CardContent className="space-y-4 pt-5">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-                      <div className="space-y-2 sm:col-span-8">
-                        <Label htmlFor={`name-${project.id}`}>Project Name</Label>
-                        <Input
-                          id={`name-${project.id}`}
-                          placeholder={idx === 0 ? "e.g., Squad Pack" : "e.g., Refer and Earn"}
-                          value={project.name}
-                          onChange={(e) => updateProject(project.id, "name", e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2 sm:col-span-4">
-                        <Label htmlFor={`hours-${project.id}`}>Hours</Label>
-                        <Input
-                          id={`hours-${project.id}`}
-                          type="number"
-                          min="0"
-                          max="24"
-                          step="0.5"
-                          inputMode="decimal"
-                          placeholder="e.g., 4"
-                          value={project.hours}
-                          onChange={(e) => updateProject(project.id, "hours", e.target.value)}
-                          className="tabular-nums"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor={`status-${project.id}`}>Delivery Status</Label>
-                      <Input
-                        id={`status-${project.id}`}
-                        placeholder="e.g., 🔴 Need feedback from Fuad Bhai"
-                        value={project.status}
-                        onChange={(e) => updateProject(project.id, "status", e.target.value)}
-                      />
-                      <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="Status presets">
-                        {STATUS_PRESETS.map((preset) => {
-                          const active =
-                            project.status.trim() === preset.value.trim() ||
-                            (preset.value === "🔴 Need feedback from " &&
-                              project.status.startsWith("🔴 Need feedback from"));
-                          return (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              onClick={() => updateProject(project.id, "status", preset.value)}
-                              className={cn(
-                                "inline-flex cursor-pointer items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
-                                active
-                                  ? "border-primary/50 bg-primary/15 text-primary"
-                                  : "border-border bg-secondary text-secondary-foreground hover:bg-secondary/70"
-                              )}
-                            >
-                              {preset.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor={`figma-${project.id}`} className="flex items-center gap-1.5">
-                        <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
-                        Figma Link
-                      </Label>
-                      <Input
-                        id={`figma-${project.id}`}
-                        type="url"
-                        inputMode="url"
-                        placeholder="https://www.figma.com/design/..."
-                        value={project.figmaLink}
-                        onChange={(e) => updateProject(project.id, "figmaLink", e.target.value)}
-                        className="font-mono text-[13px]"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <Button
+              onClick={addProject}
+              className="h-11 w-full rounded-full px-5 text-[15px] sm:w-auto"
+            >
+              <Plus />
+              Add Project
+            </Button>
           </div>
 
-          <Card>
-            <CardHeader>
+          <div className="space-y-4">
+            {projects.map((project, idx) => (
+              <Card
+                key={project.id}
+                className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
+              >
+                <CardHeader className="flex-row items-center justify-between space-y-0 p-5 pb-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/[0.05] text-xs font-semibold tabular-nums dark:bg-white/10">
+                      {idx + 1}
+                    </span>
+                    <CardTitle className="text-[15px] font-semibold tracking-tight">
+                      {project.name.trim() ? project.name.trim() : `Project ${idx + 1}`}
+                    </CardTitle>
+                  </div>
+                  {projects.length > 1 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeProject(project.id)}
+                      aria-label={`Remove project ${idx + 1}`}
+                      className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 />
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-4 p-5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor={`name-${project.id}`} className="text-[13px] text-muted-foreground">
+                        Project
+                      </Label>
+                      <Input
+                        id={`name-${project.id}`}
+                        placeholder="Squad Pack"
+                        value={project.name}
+                        onChange={(e) => updateProject(project.id, "name", e.target.value)}
+                        className={fieldInput}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`hours-${project.id}`} className="text-[13px] text-muted-foreground">
+                        Hours
+                      </Label>
+                      <Input
+                        id={`hours-${project.id}`}
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="0.5"
+                        inputMode="decimal"
+                        placeholder="4"
+                        value={project.hours}
+                        onChange={(e) => updateProject(project.id, "hours", e.target.value)}
+                        className={cn(fieldInput, "tabular-nums")}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`status-${project.id}`} className="text-[13px] text-muted-foreground">
+                      Status
+                    </Label>
+                    <Input
+                      id={`status-${project.id}`}
+                      placeholder="🔴 Need feedback from Fuad Bhai"
+                      value={project.status}
+                      onChange={(e) => updateProject(project.id, "status", e.target.value)}
+                      className={fieldInput}
+                    />
+                    <div className="flex flex-wrap gap-2 pt-1.5" role="group" aria-label="Status presets">
+                      {STATUS_PRESETS.map((preset) => {
+                        const active =
+                          project.status.trim() === preset.value.trim() ||
+                          (preset.value === "🔴 Need feedback from " &&
+                            project.status.startsWith("🔴 Need feedback from"));
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => updateProject(project.id, "status", preset.value)}
+                            className={cn(
+                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
+                              active
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-black/[0.04] text-foreground hover:bg-black/[0.07] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+                            )}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`figma-${project.id}`} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                      <Link2 className="h-3.5 w-3.5" />
+                      Figma link
+                    </Label>
+                    <Input
+                      id={`figma-${project.id}`}
+                      type="url"
+                      inputMode="url"
+                      placeholder="figma.com/design/…"
+                      value={project.figmaLink}
+                      onChange={(e) => updateProject(project.id, "figmaLink", e.target.value)}
+                      className={cn(fieldInput, "font-mono")}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
+            <CardHeader className="p-5 pb-0">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-sm">
+                <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
                   <AtSign className="h-4 w-4 text-muted-foreground" />
-                  Footer Mentions
+                  Mentions
                 </CardTitle>
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   onClick={() => {
                     setMentions(DEFAULT_MENTIONS);
-                    setToast({ title: "Mentions reset", desc: "Default team tags restored." });
+                    setToast({ title: "Mentions reset" });
                   }}
+                  className="h-8 rounded-full px-3 text-[13px] font-medium text-primary hover:bg-primary/10 hover:text-primary"
                 >
                   <RotateCcw />
-                  Reset Mentions
+                  Reset
                 </Button>
               </div>
-              <CardDescription>Appended at the bottom of your standup message.</CardDescription>
+              <CardDescription className="text-[13px]">Added to the bottom of your message.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <Input value={mentions} onChange={(e) => setMentions(e.target.value)} />
+            <CardContent className="p-5">
+              <Input value={mentions} onChange={(e) => setMentions(e.target.value)} className={fieldInput} />
             </CardContent>
           </Card>
         </section>
 
-        {/* Right column */}
-        <aside className="space-y-4 lg:col-span-5 lg:sticky lg:top-20">
-          <Card className="overflow-hidden py-0">
-            <div className="flex items-center justify-between gap-2 bg-zinc-950 px-5 py-4 text-white dark:bg-black">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <h2 className="text-sm font-semibold tracking-tight sm:text-base">Live WhatsApp Preview</h2>
-              </div>
-              <span className="text-xs tabular-nums text-zinc-400">{message.length} chars</span>
+        {/* Preview column */}
+        <aside className="min-w-0 space-y-4 lg:col-span-5 lg:sticky lg:top-[68px]">
+          <Card className="overflow-hidden rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
+            {/* macOS window dots */}
+            <div className="flex items-center gap-2 border-b border-black/[0.06] px-5 py-3.5 dark:border-white/10">
+              <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+              <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+              <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+              <span className="ml-2 text-[13px] font-medium text-muted-foreground">Preview</span>
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">{message.length}</span>
             </div>
 
-            <div className={cn("border-b p-4 sm:p-5", dark ? "bg-[#0b141a]" : "bg-[#efeae2]")}>
+            <div className={cn("px-4 py-4 sm:px-5", dark ? "bg-[#0b141a]" : "bg-[#f5f5f7]")}>
               <div
                 className={cn(
-                  "rounded-2xl rounded-tl-sm border p-4 shadow-sm",
-                  dark
-                    ? "border-white/10 bg-[#005c4b] text-white"
-                    : "border-emerald-900/10 bg-[#d9fdd3] text-slate-900"
+                  "rounded-2xl rounded-tl-md p-4",
+                  dark ? "bg-[#005c4b] text-white" : "bg-white text-[#1d1d1f] shadow-sm"
                 )}
               >
-                <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed sm:text-[13.5px]">
+                <pre className="whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed sm:text-sm">
                   {message}
                 </pre>
                 <div
                   className={cn(
                     "mt-2 flex select-none items-center justify-end gap-1 text-[11px]",
-                    dark ? "text-white/70" : "text-slate-600"
+                    dark ? "text-white/70" : "text-muted-foreground"
                   )}
                 >
                   <span className="tabular-nums">{clock}</span>
-                  <svg className="h-3.5 w-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                  <svg className="h-3.5 w-3.5 text-[#53bdeb]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M2 12l5 5L19 5" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l5 5L22 7" />
                   </svg>
@@ -436,66 +440,50 @@ export default function App() {
               </div>
             </div>
 
-            <div className="space-y-3 p-4 sm:p-5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Button onClick={copyMessage} variant={copied ? "default" : "secondary"} className="h-11">
+            <div className="space-y-2.5 p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Button onClick={copyMessage} className="h-12 rounded-full text-[15px] font-semibold">
                   {copied ? <Check /> : <Copy />}
-                  {copied ? "Copied!" : "Copy for WhatsApp"}
+                  {copied ? "Copied" : "Copy"}
                 </Button>
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#25d366] px-4 py-2 text-sm font-semibold text-[#06281c] shadow transition-colors hover:bg-[#1fb857] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#25d366] px-4 text-[15px] font-semibold text-[#06281c] transition-colors hover:bg-[#1fb857] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  Open in WhatsApp
+                  <MessageCircle className="h-[18px] w-[18px]" />
+                  WhatsApp
                 </a>
               </div>
-              <Button variant="outline" onClick={resetAll} className="h-10 w-full">
+              <Button
+                variant="ghost"
+                onClick={resetAll}
+                className="h-11 w-full rounded-full text-[15px] font-medium text-muted-foreground hover:text-destructive"
+              >
                 <Trash2 />
-                Clear / Reset
+                Clear
               </Button>
             </div>
           </Card>
 
-          <Card className="border-dashed">
-            <CardContent className="pt-5 text-xs leading-relaxed text-muted-foreground">
-              <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
-                <Clock3 className="h-3.5 w-3.5" />
-                Quick Tip
-              </p>
-              <p>
-                Click any status chip (like{" "}
-                <span className="font-medium text-foreground">🔴 Need feedback from</span>) to populate the
-                status field, then type the reviewer&apos;s name right after it.
-              </p>
-              <Separator className="my-3" />
-              <p className="tabular-nums">Date auto-fills to {getTodayFormattedDDMMYYYY()} · Asia/Dhaka</p>
-            </CardContent>
-          </Card>
+          <p className="px-2 text-center text-xs leading-relaxed text-muted-foreground sm:text-left">
+            Tap a status pill to fill the field, then type the reviewer&apos;s name.
+          </p>
         </aside>
       </main>
 
-      {/* Toast */}
+      {/* iOS-style floating banner */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm">
-          <Card className="border-primary/30 bg-card/95 shadow-xl backdrop-blur">
-            <CardContent className="flex items-start gap-3 pt-4">
-              <div
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                  toast.tone === "warn" ? "bg-amber-500/15 text-amber-500" : "bg-primary/15 text-primary"
-                )}
-              >
-                {toast.tone === "warn" ? <Clock3 className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold">{toast.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{toast.desc}</p>
-              </div>
-            </CardContent>
-          </Card>
+        <div
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-center gap-2 rounded-full bg-foreground/90 px-5 py-3 text-center text-sm font-medium text-background shadow-lg backdrop-blur-xl">
+            <Check className="h-4 w-4 shrink-0" />
+            <span className="truncate">{toast.title}</span>
+          </div>
         </div>
       )}
     </div>
