@@ -1,33 +1,34 @@
-# Daily Standup Update Generator
+# Daily Standup Update Generator — shadcn × Dark Mode
 
 Build your daily task report and share directly to WhatsApp.
 
 Live app: https://hashibux.github.io/daily-standup-generator/
 
+## Stack
+
+- React 19 + Vite 8
+- Tailwind CSS v4
+- shadcn-style UI (`src/components/ui`: button, card, input, label, badge, separator)
+- lucide-react icons
+- Dark mode by default (class-based, with light/dark toggle)
+
 ## Features
 
 - Add one or more projects with hours, delivery status, and Figma links
-- Live WhatsApp message preview with character count
+- Live WhatsApp message preview with character count (dark bubble `#005c4b` in dark mode)
 - Total hours auto-calculated
 - Status preset chips (work in progress, need feedback, completed, in review)
 - Copy for WhatsApp + Open in WhatsApp (wa.me share link)
 - Footer mentions with reset to default
 - Auto date (Asia/Dhaka, DD-MM-YYYY)
+- Toast feedback (no `alert()`)
 
-## Use
-
-Just open the live link above. No install needed.
-
-Or run locally:
+## Dev
 
 ```sh
-# option 1: just open the file
-open index.html
-
-# option 2: serve locally
-npx serve .
-# or
-python3 -m http.server 8000
+npm install
+npm run dev
+npm run build   # outputs dist/
 ```
 
-Single-file app: `index.html` (Tailwind via CDN).
+Deploys to GitHub Pages via `.github/workflows/deploy.yml` (build → upload `dist/` → deploy-pages).
