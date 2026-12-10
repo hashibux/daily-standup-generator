@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Standup Update Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Main Application Shell -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header Bar -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-20 backdrop-blur-sm bg-white/95">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Daily Standup Update Generator</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Build your daily task report and share directly to WhatsApp</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Live Sync Active
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Status / Feedback Banner (replaces alerts) -->
+    <div id="toast-container" class="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden" role="status" aria-live="polite">
+      <div id="toast-box" class="rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-sm transition-all">
+        <div class="flex items-center gap-2.5">
+          <span id="toast-icon" class="shrink-0"></span>
+          <span id="toast-text"></span>
+        </div>
+        <button id="toast-close" type="button" class="text-xs opacity-70 hover:opacity-100 p-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" aria-label="Dismiss message">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <!-- Left Column: Input Form -->
+        <section class="lg:col-span-7 space-y-6" aria-label="Standup Input Form">
+          <!-- Report Summary Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Report Summary</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Today's date is added automatically to your standup message</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 flex items-center justify-between sm:justify-start gap-3">
+                <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Hours</span>
+                <span id="header-total-hours" class="text-base font-bold text-emerald-700 tabular-nums">0 hours</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projects Section -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Projects Worked On</h2>
+                <p class="text-xs text-slate-500">Add one or more projects with hours, delivery status, and Figma links</p>
+              </div>
+              <button
+                id="add-project-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium px-3.5 py-2.5 shadow-sm transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>+ Add Another Project</span>
+              </button>
+            </div>
+
+            <!-- Dynamic Project Cards Container -->
+            <div id="projects-container" class="space-y-4"></div>
+          </div>
+
+          <!-- Footer Mentions Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="mentions-input" class="block text-sm font-medium text-slate-700">
+                Footer Mentions
+              </label>
+              <button
+                id="reset-mentions-btn"
+                type="button"
+                class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reset Mentions</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              Appended at the bottom of your standup message. Preserves your default team tags.
+            </p>
+            <input
+              id="mentions-input"
+              type="text"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+            />
+          </div>
+        </section>
+
+        <!-- Right Column: Live WhatsApp Preview & Actions -->
+        <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-4" aria-label="Live WhatsApp Message Preview">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <!-- Preview Header -->
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h2 class="text-sm sm:text-base font-semibold tracking-tight">Live WhatsApp Preview</h2>
+              </div>
+              <span id="preview-char-count" class="text-xs text-slate-400 tabular-nums">0 chars</span>
+            </div>
+
+            <!-- WhatsApp Styled Message Bubble Area -->
+            <div class="p-4 sm:p-5 bg-[#efeae2] border-b border-slate-200/80">
+              <div class="bg-[#d9fdd3] text-slate-900 rounded-2xl rounded-tl-xs p-4 shadow-xs border border-emerald-900/10">
+                <pre id="whatsapp-preview" class="whitespace-pre-wrap break-words font-sans text-xs sm:text-[13.5px] leading-relaxed text-slate-900"></pre>
+                <div class="mt-2 flex items-center justify-end gap-1 text-[11px] text-slate-600 select-none">
+                  <span id="preview-clock"></span>
+                  <svg class="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2 12l5 5L19 5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l5 5L22 7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="p-4 sm:p-5 bg-white space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  id="copy-btn"
+                  type="button"
+                  class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-sm font-semibold px-4 py-3 shadow-sm transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
+                >
+                  <span id="copy-icon">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <span id="copy-btn-text">Copy for WhatsApp</span>
+                </button>
+
+                <a
+                  id="open-whatsapp-btn"
+                  href="https://wa.me/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold px-4 py-3 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+                >
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.52 3.48A11.82 11.82 0 0012.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.15 1.6 5.96L0 24l6.28-1.65a11.9 11.9 0 005.75 1.47h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.46-8.4zm-8.48 18.32h-.01a9.9 9.9 0 01-5.05-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.9 9.9 0 01-1.52-5.24c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 012.9 7.01c0 5.47-4.45 9.9-9.91 9.9zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5s1.07 2.9 1.22 3.1c.15.2 2.1 3.21 5.1 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z" />
+                  </svg>
+                  <span>Open in WhatsApp</span>
+                </a>
+              </div>
+
+              <button
+                id="clear-reset-btn"
+                type="button"
+                class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-sm font-medium px-4 py-2.5 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-1"
+              >
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Clear / Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Helpful Tip Box -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-600 leading-relaxed shadow-2xs">
+            <p class="font-semibold text-slate-800 mb-1">Quick Tip</p>
+            <p>
+              Click any status chip (like <span class="font-medium text-slate-800">🔴 Need feedback from </span>) to populate the status field, then type the reviewer's name right after it.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * Daily Standup Update Generator
+     * Manages state, dynamic project blocks, live WhatsApp formatting,
+     * clipboard copying, and WhatsApp share links.
+     */
+    (function () {
+      const DEFAULT_MENTIONS = '@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩';
+
+      const STATUS_PRESETS = [
+        { label: '🟡 work in progress', value: '🟡 work in progress' },
+        { label: '🔴 Need feedback from ...', value: '🔴 Need feedback from ' },
+        { label: '✅ Completed', value: '✅ Completed' },
+        { label: '🔵 In review', value: '🔵 In review' },
+      ];
+
+      // Application State
+      let state = {
+        date: getTodayFormattedDDMMYYYY(),
+        projects: [createEmptyProject(true)],
+        mentions: DEFAULT_MENTIONS,
+      };
+
+      let copyTimeoutId = null;
+      let toastTimeoutId = null;
+
+      // DOM References
+      const elements = {
+        projectsContainer: document.getElementById('projects-container'),
+        addProjectBtn: document.getElementById('add-project-btn'),
+        mentionsInput: document.getElementById('mentions-input'),
+        resetMentionsBtn: document.getElementById('reset-mentions-btn'),
+        headerTotalHours: document.getElementById('header-total-hours'),
+        whatsappPreview: document.getElementById('whatsapp-preview'),
+        previewCharCount: document.getElementById('preview-char-count'),
+        previewClock: document.getElementById('preview-clock'),
+        copyBtn: document.getElementById('copy-btn'),
+        copyBtnText: document.getElementById('copy-btn-text'),
+        copyIcon: document.getElementById('copy-icon'),
+        openWhatsappBtn: document.getElementById('open-whatsapp-btn'),
+        clearResetBtn: document.getElementById('clear-reset-btn'),
+        toastContainer: document.getElementById('toast-container'),
+        toastBox: document.getElementById('toast-box'),
+        toastIcon: document.getElementById('toast-icon'),
+        toastText: document.getElementById('toast-text'),
+        toastClose: document.getElementById('toast-close'),
+      };
+
+      /**
+       * Creates a new project object.
+       * @param {boolean} isFirst - Whether this is the initial project card.
+       */
+      function createEmptyProject(isFirst = false) {
+        return {
+          id: 'proj_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+          name: '',
+          hours: isFirst ? '' : '',
+          status: '🟡 work in progress',
+          figmaLink: '',
+        };
+      }
+
+      /**
+       * Returns today's date formatted as DD-MM-YYYY (Asia/Dhaka local time).
+       */
+      function getTodayFormattedDDMMYYYY() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Dhaka',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          }).formatToParts(new Date());
+          const day = parts.find((p) => p.type === 'day')?.value || '01';
+          const month = parts.find((p) => p.type === 'month')?.value || '01';
+          const year = parts.find((p) => p.type === 'year')?.value || '2026';
+          return `${day}-${month}-${year}`;
+        } catch (_) {
+          const now = new Date();
+          const day = String(now.getDate()).padStart(2, '0');
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const year = now.getFullYear();
+          return `${day}-${month}-${year}`;
+        }
+      }
+
+      /**
+       * Parses hours value safely into a non-negative number.
+       */
+      function parseHours(val) {
+        if (val === '' || val === null || val === undefined) return 0;
+        const num = Number(val);
+        if (Number.isNaN(num) || !Number.isFinite(num) || num < 0) return 0;
+        return num;
+      }
+
+      /**
+       * Formats numeric hours cleanly (e.g., 4 -> "4", 4.5 -> "4.5").
+       */
+      function formatNumberClean(num) {
+        return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
+      }
+
+      /**
+       * Calculates total hours across all projects.
+       */
+      function getTotalWorkingHours() {
+        return state.projects.reduce((sum, proj) => sum + parseHours(proj.hours), 0);
+      }
+
+      /**
+       * Builds the exact WhatsApp message text matching the user's standup template.
+       */
+      function buildWhatsAppMessage() {
+        try {
+          const dateStr = getTodayFormattedDDMMYYYY();
+          state.date = dateStr;
+          const lines = [
+            'Daily Task Update',
+            `Date: ${dateStr}`,
+          ];
+
+          state.projects.forEach((proj, index) => {
+            const num = index + 1;
+            const projectName = proj.name.trim() || `Project ${num}`;
+            const hoursValue = formatNumberClean(parseHours(proj.hours));
+            const statusText = proj.status.trim() || '🟡 work in progress';
+            const figmaLink = proj.figmaLink.trim() || 'N/A';
+
+            lines.push('');
+            lines.push(`${num}. ${projectName}`);
+            lines.push('');
+            lines.push(`* Total Hours: ${hoursValue} hours`);
+            lines.push(`* Delivery Status: ${statusText}`);
+            lines.push(`* Figma Link: ${figmaLink}`);
+          });
+
+          const totalHoursFormatted = formatNumberClean(getTotalWorkingHours());
+          lines.push('');
+          lines.push(`Total Working Hours: ${totalHoursFormatted} hours`);
+
+          const mentionsText = state.mentions.trim();
+          if (mentionsText) {
+            lines.push('');
+            lines.push(mentionsText);
+          }
+
+          return lines.join('\n');
+        } catch (err) {
+          console.error('Error building WhatsApp message:', err);
+          return 'Daily Task Update\nDate: ' + (state.date || getTodayFormattedDDMMYYYY());
+        }
+      }
+
+      /**
+       * Shows a non-blocking banner notification inside the app.
+       */
+      function showToast(message, type = 'success') {
+        if (toastTimeoutId) clearTimeout(toastTimeoutId);
+
+        const styles = {
+          success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+          info: 'bg-sky-50 text-sky-900 border-sky-200',
+          warning: 'bg-amber-50 text-amber-900 border-amber-200',
+        };
+
+        const icons = {
+          success: `<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`,
+          info: `<svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+          warning: `<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`,
+        };
+
+        elements.toastBox.className = `rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-sm transition-all ${styles[type] || styles.info}`;
+        elements.toastIcon.innerHTML = icons[type] || icons.info;
+        elements.toastText.textContent = message;
+        elements.toastContainer.classList.remove('hidden');
+
+        toastTimeoutId = setTimeout(() => {
+          hideToast();
+        }, 3600);
+      }
+
+      function hideToast() {
+        elements.toastContainer.classList.add('hidden');
+      }
+
+      /**
+       * Renders all project input cards into #projects-container.
+       * Preserves focus when updating existing inputs if needed.
+       */
+      function renderProjects() {
+        const activeEl = document.activeElement;
+        const activeMeta = activeEl && activeEl.dataset ? {
+          projectId: activeEl.dataset.projectId,
+          field: activeEl.dataset.field,
+          selectionStart: typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null,
+          selectionEnd: typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null,
+        } : null;
+
+        elements.projectsContainer.innerHTML = '';
+
+        state.projects.forEach((project, idx) => {
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 transition hover:border-slate-300';
+          card.setAttribute('data-project-card', project.id);
+
+          const canRemove = state.projects.length > 1;
+
+          // Card Header
+          const headerDiv = document.createElement('div');
+          headerDiv.className = 'flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100';
+
+          const badgeAndTitle = document.createElement('div');
+          badgeAndTitle.className = 'flex items-center gap-2.5';
+
+          const badge = document.createElement('span');
+          badge.className = 'w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold flex items-center justify-center tabular-nums';
+          badge.textContent = String(idx + 1);
+
+          const cardTitle = document.createElement('h3');
+          cardTitle.className = 'text-sm font-semibold text-slate-900';
+          cardTitle.textContent = project.name.trim() ? project.name.trim() : `Project ${idx + 1}`;
+
+          badgeAndTitle.appendChild(badge);
+          badgeAndTitle.appendChild(cardTitle);
+          headerDiv.appendChild(badgeAndTitle);
+
+          if (canRemove) {
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500/30';
+            removeBtn.setAttribute('aria-label', `Remove Project ${idx + 1}`);
+            removeBtn.innerHTML = `
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Remove</span>
+            `;
+            removeBtn.addEventListener('click', () => removeProject(project.id));
+            headerDiv.appendChild(removeBtn);
+          }
+
+          card.appendChild(headerDiv);
+
+          // Fields Grid
+          const fieldsGrid = document.createElement('div');
+          fieldsGrid.className = 'space-y-4';
+
+          // Row 1: Project Name + Hours
+          const topRow = document.createElement('div');
+          topRow.className = 'grid grid-cols-1 sm:grid-cols-12 gap-4';
+
+          // Project Name (8 cols)
+          const nameGroup = document.createElement('div');
+          nameGroup.className = 'sm:col-span-8';
+          const nameId = `proj-name-${project.id}`;
+          const nameLabel = document.createElement('label');
+          nameLabel.htmlFor = nameId;
+          nameLabel.className = 'block text-sm font-medium text-slate-700 mb-1.5';
+          nameLabel.textContent = 'Project Name';
+
+          const nameInput = document.createElement('input');
+          nameInput.id = nameId;
+          nameInput.type = 'text';
+          nameInput.placeholder = idx === 0 ? 'e.g., Squad Pack' : 'e.g., Refer and Earn';
+          nameInput.value = project.name;
+          nameInput.dataset.projectId = project.id;
+          nameInput.dataset.field = 'name';
+          nameInput.className = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition';
+          nameInput.addEventListener('input', (e) => {
+            project.name = e.target.value;
+            cardTitle.textContent = project.name.trim() ? project.name.trim() : `Project ${idx + 1}`;
+            updatePreviewAndTotals();
+          });
+
+          nameGroup.appendChild(nameLabel);
+          nameGroup.appendChild(nameInput);
+
+          // Hours (4 cols)
+          const hoursGroup = document.createElement('div');
+          hoursGroup.className = 'sm:col-span-4';
+          const hoursId = `proj-hours-${project.id}`;
+          const hoursLabel = document.createElement('label');
+          hoursLabel.htmlFor = hoursId;
+          hoursLabel.className = 'block text-sm font-medium text-slate-700 mb-1.5';
+          hoursLabel.textContent = 'Hours';
+
+          const hoursInput = document.createElement('input');
+          hoursInput.id = hoursId;
+          hoursInput.type = 'number';
+          hoursInput.min = '0';
+          hoursInput.max = '24';
+          hoursInput.step = '0.5';
+          hoursInput.inputMode = 'decimal';
+          hoursInput.placeholder = 'e.g., 4';
+          hoursInput.value = project.hours;
+          hoursInput.dataset.projectId = project.id;
+          hoursInput.dataset.field = 'hours';
+          hoursInput.className = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition';
+          hoursInput.addEventListener('input', (e) => {
+            project.hours = e.target.value;
+            updatePreviewAndTotals();
+          });
+
+          hoursGroup.appendChild(hoursLabel);
+          hoursGroup.appendChild(hoursInput);
+
+          topRow.appendChild(nameGroup);
+          topRow.appendChild(hoursGroup);
+          fieldsGrid.appendChild(topRow);
+
+          // Row 2: Delivery Status + Quick Preset Chips
+          const statusGroup = document.createElement('div');
+          const statusId = `proj-status-${project.id}`;
+          const statusLabel = document.createElement('label');
+          statusLabel.htmlFor = statusId;
+          statusLabel.className = 'block text-sm font-medium text-slate-700 mb-1.5';
+          statusLabel.textContent = 'Delivery Status';
+
+          const statusInput = document.createElement('input');
+          statusInput.id = statusId;
+          statusInput.type = 'text';
+          statusInput.placeholder = 'e.g., 🔴 Need feedback from Fuad Bhai';
+          statusInput.value = project.status;
+          statusInput.dataset.projectId = project.id;
+          statusInput.dataset.field = 'status';
+          statusInput.className = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition';
+          statusInput.addEventListener('input', (e) => {
+            project.status = e.target.value;
+            updatePreviewAndTotals();
+          });
+
+          // Quick status preset chips
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'mt-2 flex flex-wrap gap-1.5';
+          chipsWrap.setAttribute('role', 'group');
+          chipsWrap.setAttribute('aria-label', `Quick status presets for Project ${idx + 1}`);
+
+          STATUS_PRESETS.forEach((preset) => {
+            const chipBtn = document.createElement('button');
+            chipBtn.type = 'button';
+            const isSelected = project.status.trim() === preset.value.trim() ||
+              (preset.value === '🔴 Need feedback from ' && project.status.startsWith('🔴 Need feedback from'));
+
+            chipBtn.className = isSelected
+              ? 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-900 border border-emerald-300 transition cursor-pointer'
+              : 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/80 transition cursor-pointer';
+            chipBtn.textContent = preset.label;
+
+            chipBtn.addEventListener('click', () => {
+              project.status = preset.value;
+              statusInput.value = preset.value;
+              statusInput.focus();
+              // Place cursor at end so user can immediately type a reviewer name
+              const len = statusInput.value.length;
+              statusInput.setSelectionRange(len, len);
+              updatePreviewAndTotals();
+              renderProjects();
+            });
+
+            chipsWrap.appendChild(chipBtn);
+          });
+
+          statusGroup.appendChild(statusLabel);
+          statusGroup.appendChild(statusInput);
+          statusGroup.appendChild(chipsWrap);
+          fieldsGrid.appendChild(statusGroup);
+
+          // Row 3: Figma Link
+          const figmaGroup = document.createElement('div');
+          const figmaId = `proj-figma-${project.id}`;
+          const figmaLabel = document.createElement('label');
+          figmaLabel.htmlFor = figmaId;
+          figmaLabel.className = 'block text-sm font-medium text-slate-700 mb-1.5';
+          figmaLabel.textContent = 'Figma Link';
+
+          const figmaInput = document.createElement('input');
+          figmaInput.id = figmaId;
+          figmaInput.type = 'url';
+          figmaInput.inputMode = 'url';
+          figmaInput.placeholder = 'https://www.figma.com/design/...';
+          figmaInput.value = project.figmaLink;
+          figmaInput.dataset.projectId = project.id;
+          figmaInput.dataset.field = 'figmaLink';
+          figmaInput.className = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition';
+          figmaInput.addEventListener('input', (e) => {
+            project.figmaLink = e.target.value;
+            updatePreviewAndTotals();
+          });
+
+          figmaGroup.appendChild(figmaLabel);
+          figmaGroup.appendChild(figmaInput);
+          fieldsGrid.appendChild(figmaGroup);
+
+          card.appendChild(fieldsGrid);
+          elements.projectsContainer.appendChild(card);
+        });
+
+        // Restore focus and cursor position if re-rendered while typing
+        if (activeMeta && activeMeta.projectId && activeMeta.field) {
+          const target = elements.projectsContainer.querySelector(
+            `[data-project-id="${activeMeta.projectId}"][data-field="${activeMeta.field}"]`
+          );
+          if (target && document.activeElement !== target) {
+            target.focus();
+            if (activeMeta.selectionStart !== null && activeMeta.selectionEnd !== null && typeof target.setSelectionRange === 'function') {
+              try {
+                target.setSelectionRange(activeMeta.selectionStart, activeMeta.selectionEnd);
+              } catch (_) {
+                // Ignore selection errors on input types like number
+              }
+            }
+          }
+        }
+      }
+
+      /**
+       * Adds a new project block and focuses its name input.
+       */
+      function addProject() {
+        const newProj = createEmptyProject(false);
+        state.projects.push(newProj);
+        renderProjects();
+        updatePreviewAndTotals();
+
+        const newInput = document.getElementById(`proj-name-${newProj.id}`);
+        if (newInput) {
+          newInput.focus();
+          newInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        showToast('Added a new project block.', 'info');
+      }
+
+      /**
+       * Removes a project block by ID.
+       */
+      function removeProject(projectId) {
+        if (state.projects.length <= 1) {
+          showToast('At least one project block is required.', 'warning');
+          return;
+        }
+        state.projects = state.projects.filter((p) => p.id !== projectId);
+        renderProjects();
+        updatePreviewAndTotals();
+        showToast('Project removed.', 'info');
+      }
+
+      /**
+       * Updates total hours display, live WhatsApp preview, character count,
+       * and the WhatsApp share link.
+       */
+      function updatePreviewAndTotals() {
+        const totalHours = getTotalWorkingHours();
+        const totalFormatted = formatNumberClean(totalHours);
+        elements.headerTotalHours.textContent = `${totalFormatted} ${totalHours === 1 ? 'hour' : 'hours'}`;
+
+        const message = buildWhatsAppMessage();
+        elements.whatsappPreview.textContent = message;
+        elements.previewCharCount.textContent = `${message.length} chars`;
+
+        const encoded = encodeURIComponent(message);
+        elements.openWhatsappBtn.href = `https://wa.me/?text=${encoded}`;
+      }
+
+      /**
+       * Updates the little preview timestamp inside the WhatsApp bubble.
+       */
+      function updatePreviewClock() {
+        const now = new Date();
+        const hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const period = hours >= 12 ? 'PM' : 'AM';
+        const displayHour = hours % 12 === 0 ? 12 : hours % 12;
+        elements.previewClock.textContent = `${displayHour}:${minutes} ${period}`;
+      }
+
+      /**
+       * Copies the generated WhatsApp message to clipboard with visual confirmation.
+       */
+      async function copyMessageForWhatsApp() {
+        const message = buildWhatsAppMessage();
+        let copied = false;
+
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(message);
+            copied = true;
+          }
+        } catch (_) {
+          copied = false;
+        }
+
+        // Fallback using execCommand for restricted/iframe environments
+        if (!copied) {
+          try {
+            const textarea = document.createElement('textarea');
+            textarea.value = message;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            copied = document.execCommand('copy');
+            document.body.removeChild(textarea);
+          } catch (err) {
+            console.error('Clipboard copy fallback failed:', err);
+            copied = false;
+          }
+        }
+
+        if (copied) {
+          if (copyTimeoutId) clearTimeout(copyTimeoutId);
+          elements.copyBtnText.textContent = 'Copied!';
+          elements.copyBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+          elements.copyBtn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
+          elements.copyIcon.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          `;
+          showToast('Standup update copied to clipboard!', 'success');
+
+          copyTimeoutId = setTimeout(() => {
+            elements.copyBtnText.textContent = 'Copy for WhatsApp';
+            elements.copyBtn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800');
+            elements.copyBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
+            elements.copyIcon.innerHTML = `
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            `;
+          }, 2200);
+        } else {
+          showToast('Could not copy automatically. You can select and copy directly from the preview.', 'warning');
+        }
+      }
+
+      /**
+       * Resets all fields back to defaults.
+       */
+      function clearAndReset() {
+        const todayStr = getTodayFormattedDDMMYYYY();
+        state = {
+          date: todayStr,
+          projects: [createEmptyProject(true)],
+          mentions: DEFAULT_MENTIONS,
+        };
+
+        elements.mentionsInput.value = DEFAULT_MENTIONS;
+
+        renderProjects();
+        updatePreviewAndTotals();
+        showToast('Form reset with one empty project.', 'info');
+      }
+
+      /**
+       * Binds static event listeners.
+       */
+      function bindEvents() {
+        elements.addProjectBtn.addEventListener('click', addProject);
+
+        elements.mentionsInput.addEventListener('input', (e) => {
+          state.mentions = e.target.value;
+          updatePreviewAndTotals();
+        });
+
+        elements.resetMentionsBtn.addEventListener('click', () => {
+          state.mentions = DEFAULT_MENTIONS;
+          elements.mentionsInput.value = DEFAULT_MENTIONS;
+          updatePreviewAndTotals();
+          showToast('Footer mentions reset to default.', 'info');
+        });
+
+        elements.copyBtn.addEventListener('click', copyMessageForWhatsApp);
+        elements.clearResetBtn.addEventListener('click', clearAndReset);
+        elements.toastClose.addEventListener('click', hideToast);
+      }
+
+      /**
+       * Initializes the generator on page load.
+       */
+      function init() {
+        elements.mentionsInput.value = state.mentions;
+
+        updatePreviewClock();
+        setInterval(updatePreviewClock, 30000);
+
+        bindEvents();
+        renderProjects();
+        updatePreviewAndTotals();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
