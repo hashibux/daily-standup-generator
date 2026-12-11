@@ -17,7 +17,9 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
-import CreatorFooter from "./components/CreatorFooter";
+// Footer v2 (photo card). V1 dark band is preserved in
+// src/components/CreatorFooter.jsx + tag `footer-v1-dark-band`.
+import CreatorFooter from "./components/CreatorFooterV2";
 
 const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
 
