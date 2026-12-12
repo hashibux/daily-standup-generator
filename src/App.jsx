@@ -284,7 +284,7 @@ export default function App() {
             <BrandMark />
             <div className="min-w-0">
               <h1 className="truncate text-[15px] font-semibold tracking-tight text-[#F5F5F7] sm:text-[17px]">
-                Musemind x GP Daily Standup
+                Musemind x GP Day End Report
               </h1>
               <p className="truncate text-xs text-[#98989D] sm:text-[13px]">
                 Build your report. Share to WhatsApp.
