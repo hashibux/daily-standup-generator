@@ -58,21 +58,30 @@ function fireCelebration() {
   }, 1100);
 }
 
-function eveningNow() {
-  try {
-    const h = new Date().getHours();
-    return h >= 17 || h < 5;
-  } catch {
-    return false;
-  }
-}
-
 function prefersReducedMotion() {
   try {
     return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;
   }
+}
+
+// Brand mark from the header design: white rounded tile + cyan squiggle.
+function BrandMark() {
+  return (
+    <svg viewBox="16 13.25 36 36" className="h-9 w-9 shrink-0" aria-hidden="true">
+      <path
+        d="M16 23.25C16 17.7272 20.4772 13.25 26 13.25H42C47.5228 13.25 52 17.7272 52 23.25V39.25C52 44.7728 47.5228 49.25 42 49.25H26C20.4772 49.25 16 44.7728 16 39.25V23.25Z"
+        fill="#F5F5F7"
+      />
+      <path
+        d="M34.1126 27.4276C34.4094 27.4746 34.4694 27.4127 34.5087 27.1232C34.5731 26.6815 34.7266 25.9367 35.0852 25.1734C35.4734 24.3502 36.0918 23.4456 36.9566 22.84C37.685 22.3365 38.8789 21.7788 39.8031 21.5765C40.5592 21.4088 41.2676 21.3767 41.8754 21.4348C43.1246 21.5505 43.8155 21.9177 44.1624 22.3929C44.291 22.5704 44.3614 22.7894 44.3642 22.9312C44.3742 23.1676 44.2741 23.476 43.9448 23.7788C43.6243 24.0705 42.9407 24.4395 42.0085 24.7627C41.0409 25.0948 39.7186 25.4455 38.4005 25.7582C37.2968 26.0203 36.6689 26.2434 36.1446 26.4267C35.2724 26.7315 35.0095 27.6264 35.553 27.8997C36.3385 28.2946 36.8298 28.7076 37.2485 29.0587C37.8765 29.5898 38.6058 30.2147 39.5113 31.3417C40.3317 32.3752 41.6737 34.3477 42.1568 36.2622C42.6914 38.3642 42.3573 40.3576 41.2041 40.9143C40.0733 41.4609 38.5666 40.6721 37.5088 39.541C36.5025 38.4675 35.8001 37.203 35.1397 35.2525C34.567 33.576 34.3348 31.145 34.3358 29.8733C34.3358 29.4496 34.3291 29.3592 34.3457 28.9767C34.3841 28.6433 33.5125 28.3675 32.5757 28.9891C31.5097 29.6964 30.4653 30.9783 29.8487 31.7228C29.5805 32.0478 29.2169 32.5253 28.8316 33.0261C28.3237 33.6831 27.7631 34.3672 27.252 34.7497C26.4828 35.328 25.247 35.567 24.3814 34.9302C23.9002 34.5755 23.6441 33.9058 23.6361 33.2249C23.6289 32.7455 23.7441 32.3118 23.9762 31.8841C24.2662 31.3589 24.7436 30.7953 25.5004 30.1498C26.283 29.4866 27.5323 28.7364 28.7843 28.2177C30.6939 27.4249 32.75 27.1755 34.1126 27.4276Z"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        fill="#00C8FF"
+      />
+    </svg>
+  );
 }
 
 // One card = one task, matching one numbered block in the report.
@@ -275,25 +284,23 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Frosted Apple-style bar */}
-      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-background/70 backdrop-blur-xl backdrop-saturate-150 dark:border-white/10">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      {/* Frosted bar from the header design */}
+      <header className="sticky top-0 z-30 h-16 border-b border-white/10 bg-black/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#1f8bff] to-[#0b5ed7] text-[17px] font-semibold text-white shadow-[0_2px_10px_rgb(31_139_255/0.35)]">
-              ✓
-            </div>
+            <BrandMark />
             <div className="min-w-0">
-              <h1 className="truncate text-[15px] font-semibold tracking-tight sm:text-[17px]">
-                Daily Standup
+              <h1 className="truncate text-[15px] font-semibold tracking-tight text-[#F5F5F7] sm:text-[17px]">
+                Musemind x GP Daily Standup
               </h1>
-              <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
-                {eveningNow() ? "Long day? Wrap this in 30 seconds 🌙" : "Build your report. Share to WhatsApp."}
+              <p className="truncate text-xs text-[#98989D] sm:text-[13px]">
+                Build your report. Share to WhatsApp.
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex dark:bg-white/10">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+            <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-[#98989D] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#00C950]" />
               Live
             </span>
           </div>
