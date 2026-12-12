@@ -9,6 +9,11 @@ import { Label } from "./ui/label";
 // black pill on the fixed center needle always shows the live value.
 // Values flow back as plain numeric strings ("4.5"), so the WhatsApp
 // message format is untouched.
+//
+// Smoothness: during a drag the strip transform, value pill, ticks and
+// ARIA are written straight to the DOM once per animation frame (rAF),
+// never through React state. The parent is notified only when the
+// snapped stop changes, so the page doesn't re-render per pointer event.
 
 const MIN = 0;
 const MAX = 12;
@@ -36,30 +41,63 @@ function formatHours(num) {
   return `${clean}h`;
 }
 
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
 export default function HoursRuler({ id, value, onChange }) {
-  const trackRef = useRef(null);
-  const dragRef = useRef(null);
   const [pos, setPos] = useState(() => valueToIndex(value));
   const [dragging, setDragging] = useState(false);
-  const [snapping, setSnapping] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
 
-  useEffect(() => {
-    try {
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      setReducedMotion(mq.matches);
-      const fn = (e) => setReducedMotion(e.matches);
-      mq.addEventListener?.("change", fn);
-      return () => mq.removeEventListener?.("change", fn);
-    } catch {
-      return;
+  const posRef = useRef(pos);
+  const dragRef = useRef(null);
+  const rafRef = useRef(0);
+  const snapTimerRef = useRef(0);
+  const stripRef = useRef(null);
+  const pillRef = useRef(null);
+  const badgeRef = useRef(null);
+  const sliderRef = useRef(null);
+  const tickRefs = useRef([]);
+
+  // Imperative paint of the whole ruler for a fractional position.
+  const applyVisual = useCallback((p) => {
+    const strip = stripRef.current;
+    if (strip) strip.style.transform = `translate3d(${-p * STEP_PX}px,0,0)`;
+    const rounded = clampIndex(Math.round(p));
+    const val = indexToValue(rounded);
+    const label = formatHours(val);
+    if (pillRef.current && pillRef.current.textContent !== label) pillRef.current.textContent = label;
+    const badge = `${label} / 12h`;
+    if (badgeRef.current && badgeRef.current.textContent !== badge) badgeRef.current.textContent = badge;
+    const slider = sliderRef.current;
+    if (slider) {
+      slider.setAttribute("aria-valuenow", String(val));
+      slider.setAttribute("aria-valuetext", `${label} out of 12 hours`);
     }
+    tickRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const near = Math.max(0, 1 - Math.abs(i - p) / 5);
+      el.style.transform = `scaleY(${(1 + near * 0.45).toFixed(3)})`;
+      el.classList.toggle("tick-active", i === rounded);
+    });
   }, []);
 
-  // Keep in sync when the value changes from outside (reset, etc.).
-  useEffect(() => {
-    if (!dragRef.current) setPos(valueToIndex(value));
-  }, [value]);
+  // Coalesce pointer updates: at most one DOM paint per frame.
+  const schedule = useCallback(
+    (p) => {
+      posRef.current = p;
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        applyVisual(posRef.current);
+      });
+    },
+    [applyVisual]
+  );
 
   const commit = useCallback(
     (index) => {
@@ -68,95 +106,109 @@ export default function HoursRuler({ id, value, onChange }) {
     [onChange]
   );
 
-  const setFromPointer = useCallback(
-    (clientX) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      const raw = drag.startIndex - (clientX - drag.startX) / STEP_PX;
-      const clamped = clampIndex(raw);
-      setPos(clamped);
-      commit(clamped);
-    },
-    [commit]
-  );
-
-  const endDrag = useCallback(
-    (clientX) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      dragRef.current = null;
-      setDragging(false);
-      const moved = clientX !== null ? Math.abs(clientX - drag.startX) : 999;
-      let finalIndex;
-      if (moved < 5 && drag.tappedIndex !== null && drag.tappedIndex !== undefined) {
-        finalIndex = clampIndex(drag.tappedIndex);
-      } else {
-        finalIndex = clampIndex(Math.round(drag.lastRaw ?? drag.startIndex));
+  // Snap to a stop with the spring transition, then settle state.
+  const snapTo = useCallback(
+    (index, animate = true) => {
+      const idx = clampIndex(index);
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      const strip = stripRef.current;
+      if (strip) {
+        if (animate && !prefersReducedMotion()) {
+          strip.classList.add("snap-anim");
+          clearTimeout(snapTimerRef.current);
+          snapTimerRef.current = window.setTimeout(() => strip.classList.remove("snap-anim"), 300);
+        } else {
+          strip.classList.remove("snap-anim");
+        }
       }
-      // Spring back onto the snapped stop.
-      setSnapping(true);
-      setPos(finalIndex);
-      commit(finalIndex);
-      window.setTimeout(() => setSnapping(false), 260);
+      posRef.current = idx;
+      applyVisual(idx);
+      setPos(idx);
+      commit(idx);
     },
-    [commit]
+    [applyVisual, commit]
   );
 
-  // Track the latest raw position for snap-on-release.
-  const onPointerMove = useCallback(
+  // Sync from outside (reset, restored value) unless mid-drag.
+  useEffect(() => {
+    if (dragRef.current) return;
+    const idx = valueToIndex(value);
+    posRef.current = idx;
+    setPos(idx);
+    applyVisual(idx);
+  }, [value, applyVisual]);
+
+  // Re-assert imperative styles after any React re-render (React never
+  // owns the transform, tick scale or pill text, but it can rewrite
+  // classes), so the ruler always reflects the live position.
+  useEffect(() => {
+    applyVisual(posRef.current);
+  });
+
+  useEffect(() => () => {
+    cancelAnimationFrame(rafRef.current);
+    clearTimeout(snapTimerRef.current);
+  }, []);
+
+  const onPointerDown = useCallback(
     (e) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      const raw = drag.startIndex - (e.clientX - drag.startX) / STEP_PX;
-      drag.lastRaw = clampIndex(raw);
-      setFromPointer(e.clientX);
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const tapped = e.target?.dataset?.tick;
+      const drag = {
+        startX: e.clientX,
+        startIndex: posRef.current,
+        lastRaw: posRef.current,
+        lastCommitted: Math.round(posRef.current),
+        moved: false,
+        tappedIndex: tapped !== undefined && tapped !== "" ? Number(tapped) : null,
+      };
+      dragRef.current = drag;
+      stripRef.current?.classList.remove("snap-anim");
+      setDragging(true);
+
+      function finish(clientX) {
+        if (!dragRef.current) return;
+        dragRef.current = null;
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", cancel);
+        setDragging(false);
+        let final;
+        if (!drag.moved && drag.tappedIndex !== null) final = drag.tappedIndex;
+        else final = Math.round(drag.lastRaw);
+        snapTo(final);
+      }
+      function move(ev) {
+        const d = dragRef.current;
+        if (!d) return;
+        const raw = clampIndex(d.startIndex - (ev.clientX - d.startX) / STEP_PX);
+        d.lastRaw = raw;
+        if (Math.abs(ev.clientX - d.startX) > 4) d.moved = true;
+        schedule(raw);
+        const idx = Math.round(raw);
+        if (idx !== d.lastCommitted) {
+          d.lastCommitted = idx;
+          commit(idx);
+        }
+      }
+      function up(ev) {
+        finish(ev.clientX);
+      }
+      function cancel() {
+        finish(null);
+      }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", cancel);
+      if (e.pointerType !== "mouse") e.preventDefault();
     },
-    [setFromPointer]
+    [schedule, commit, snapTo]
   );
-
-  useEffect(() => {
-    if (!dragging) return;
-    const move = (e) => onPointerMove(e);
-    const up = (e) => endDrag(e.clientX);
-    const cancel = () => endDrag(null);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
-    };
-  }, [dragging, onPointerMove, endDrag]);
-
-  // Horizontal-wheel support; vertical scroll still scrolls the page.
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const onWheel = (e) => {
-      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      if (!horizontal && !e.shiftKey) return;
-      e.preventDefault();
-      const delta = (horizontal ? e.deltaX : e.deltaY) / STEP_PX;
-      const next = clampIndex(Math.round(pos + delta * 0.5));
-      setSnapping(true);
-      setPos(next);
-      commit(next);
-      window.setTimeout(() => setSnapping(false), 260);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [pos, commit]);
 
   const nudge = useCallback(
-    (dir) => {
-      const next = clampIndex(Math.round(pos) + dir);
-      setSnapping(true);
-      setPos(next);
-      commit(next);
-      window.setTimeout(() => setSnapping(false), 260);
-    },
-    [pos, commit]
+    (dir) => snapTo(Math.round(posRef.current) + dir),
+    [snapTo]
   );
 
   const onKeyDown = useCallback(
@@ -169,20 +221,29 @@ export default function HoursRuler({ id, value, onChange }) {
         nudge(1);
       } else if (e.key === "Home") {
         e.preventDefault();
-        setSnapping(true);
-        setPos(0);
-        commit(0);
-        window.setTimeout(() => setSnapping(false), 260);
+        snapTo(0);
       } else if (e.key === "End") {
         e.preventDefault();
-        setSnapping(true);
-        setPos(STOPS);
-        commit(STOPS);
-        window.setTimeout(() => setSnapping(false), 260);
+        snapTo(STOPS);
       }
     },
-    [nudge, commit]
+    [nudge, snapTo]
   );
+
+  // Horizontal-wheel support; vertical scroll still scrolls the page.
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (!horizontal && !e.shiftKey) return;
+      e.preventDefault();
+      const delta = (horizontal ? e.deltaX : e.deltaY) / STEP_PX;
+      snapTo(Math.round(posRef.current) + Math.round(delta));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [snapTo]);
 
   const snapped = Math.round(pos);
   const display = indexToValue(snapped);
@@ -195,10 +256,11 @@ export default function HoursRuler({ id, value, onChange }) {
           Hours
         </Label>
         <span
+          ref={badgeRef}
           className="rounded-full bg-black/[0.04] px-2.5 py-1 text-xs font-semibold tabular-nums text-foreground dark:bg-white/[0.08]"
           aria-hidden="true"
         >
-          {formatHours(display)} / 12h
+          {`${formatHours(display)} / 12h`}
         </span>
       </div>
 
@@ -215,7 +277,7 @@ export default function HoursRuler({ id, value, onChange }) {
 
         {/* Ruler track */}
         <div
-          ref={trackRef}
+          ref={sliderRef}
           id={id}
           role="slider"
           tabIndex={0}
@@ -225,19 +287,7 @@ export default function HoursRuler({ id, value, onChange }) {
           aria-valuenow={display}
           aria-valuetext={`${formatHours(display)} out of 12 hours`}
           onKeyDown={onKeyDown}
-          onPointerDown={(e) => {
-            // Only the primary button / touch contact starts a drag.
-            if (e.pointerType === "mouse" && e.button !== 0) return;
-            const tapped = e.target?.dataset?.tick;
-            dragRef.current = {
-              startX: e.clientX,
-              startIndex: pos,
-              lastRaw: pos,
-              tappedIndex: tapped !== undefined && tapped !== "" ? Number(tapped) : null,
-            };
-            setSnapping(false);
-            setDragging(true);
-          }}
+          onPointerDown={onPointerDown}
           className={cn(
             "relative h-[118px] min-w-0 flex-1 touch-pan-y overflow-hidden rounded-2xl bg-black/[0.04] outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08]",
             dragging ? "cursor-grabbing" : "cursor-grab"
@@ -249,21 +299,12 @@ export default function HoursRuler({ id, value, onChange }) {
         >
           {/* Tick strip — slides under the fixed needle */}
           <div
-            className="absolute inset-y-0 left-0 flex items-center"
-            style={{
-              paddingInline: `calc(50% - ${STEP_PX / 2}px)`,
-              transform: `translateX(${-pos * STEP_PX}px)`,
-              transition:
-                snapping && !dragging && !reducedMotion
-                  ? "transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1)"
-                  : "none",
-            }}
+            ref={stripRef}
+            className="absolute inset-y-0 left-0 flex items-center will-change-transform"
+            style={{ paddingInline: `calc(50% - ${STEP_PX / 2}px)` }}
           >
             {ticks.map((i) => {
               const major = i % 2 === 0;
-              const dist = Math.abs(i - pos);
-              const near = Math.max(0, 1 - dist / 5);
-              const active = i === snapped;
               return (
                 <div
                   key={i}
@@ -272,20 +313,15 @@ export default function HoursRuler({ id, value, onChange }) {
                   style={{ width: STEP_PX, height: "100%" }}
                 >
                   <span
+                    ref={(el) => {
+                      tickRefs.current[i] = el;
+                    }}
                     data-tick={i}
                     className={cn(
                       "w-[3px] rounded-full transition-colors",
-                      active
-                        ? "bg-foreground"
-                        : major
-                          ? "bg-black/30 dark:bg-white/30"
-                          : "bg-black/15 dark:bg-white/15"
+                      major ? "bg-black/30 dark:bg-white/30" : "bg-black/15 dark:bg-white/15"
                     )}
-                    style={{
-                      height: major ? 40 : 26,
-                      transform: `scaleY(${(1 + near * 0.45).toFixed(3)})`,
-                      transformOrigin: "center",
-                    }}
+                    style={{ height: major ? 40 : 26 }}
                   />
                 </div>
               );
@@ -295,8 +331,10 @@ export default function HoursRuler({ id, value, onChange }) {
           {/* Fixed center needle + value pill */}
           <div className="pointer-events-none absolute inset-0 flex justify-center">
             <div className="flex flex-col items-center pt-1.5">
-              <span className="flex h-9 min-w-[52px] items-center justify-center rounded-full bg-foreground px-3 text-[15px] font-semibold tabular-nums text-background shadow-md">
-                {formatHours(display)}
+              <span className="flex h-9 min-w-[52px] items-center justify-center rounded-full bg-foreground px-3 shadow-md">
+                <span ref={pillRef} className="text-[15px] font-semibold tabular-nums text-background">
+                  {formatHours(display)}
+                </span>
               </span>
               <span className="mt-0 w-[3px] flex-1 rounded-full bg-foreground/90" />
             </div>

@@ -162,6 +162,21 @@
   will-change: transform;
 }
 
+/* Hours ruler: spring snap + active tick (driven imperatively) */
+.snap-anim {
+  transition: transform 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.tick-active {
+  background-color: var(--foreground) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snap-anim {
+    transition: none;
+  }
+}
+
 /* Calm by default: tired eyes + battery + motion sensitivity */
 @media (prefers-reduced-motion: reduce) {
   .animate-pill-pop,
