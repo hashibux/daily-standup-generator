@@ -1,4 +1,4 @@
-import { Calendar, Check, Clock } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import { cn } from "../lib/utils";
 
 // ── ReportHero: "Today's report" top card ───────────────────────────
@@ -46,20 +46,13 @@ export default function ReportHero({ totalHours, mood, dayProgress }) {
       aria-label="Today's report"
       className="rounded-[24px] bg-[#131318] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
     >
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500">
-          <Calendar className="h-5 w-5 text-white" />
-        </span>
-        <h2 className="text-lg font-semibold tracking-tight">Today&apos;s report</h2>
-      </div>
-
-      <div className="mt-4 flex items-stretch gap-4">
+      <div className="flex items-stretch gap-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[34px] font-bold leading-none tracking-tight tabular-nums sm:text-[44px]">
             {day} {month} {year}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-            <span className="rounded-full bg-violet-500 px-3.5 py-1.5 text-xs font-bold tracking-[0.16em]">
+            <span className="rounded-full bg-[#0071e3] px-3.5 py-1.5 text-xs font-bold tracking-[0.16em]">
               {weekdayLong.toUpperCase()}
             </span>
             <span className="text-sm text-white/55">· Workweek: Sunday – Thursday</span>
@@ -70,7 +63,7 @@ export default function ReportHero({ totalHours, mood, dayProgress }) {
 
         <div className="flex w-[104px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-2 py-3 sm:w-[124px]">
           <span className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-violet-400" aria-hidden="true" />
+            <Clock className="h-5 w-5 text-[#0a84ff]" aria-hidden="true" />
             <span className="text-[40px] font-bold leading-none tabular-nums sm:text-5xl">
               {formatNumberClean(totalHours)}
             </span>
@@ -89,13 +82,13 @@ export default function ReportHero({ totalHours, mood, dayProgress }) {
               className={cn(
                 "flex h-12 items-center justify-center gap-1.5 rounded-2xl border text-sm transition-colors sm:gap-2 sm:text-[15px]",
                 selected
-                  ? "border-violet-400/80 bg-violet-500/15 font-semibold text-white shadow-[0_0_16px_rgb(139_92_246/0.35)]"
+                  ? "border-[#0a84ff]/70 bg-[#0a84ff]/15 font-semibold text-white shadow-[0_0_16px_rgb(10_132_255/0.35)]"
                   : "border-white/10 bg-white/[0.04] font-medium text-white/60"
               )}
             >
               {selected ? (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-400">
-                  <Check className="h-3.5 w-3.5 text-[#131318]" strokeWidth={3.5} />
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff]">
+                  <Check className="h-3.5 w-3.5 text-white" strokeWidth={3.5} />
                 </span>
               ) : (
                 <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />
