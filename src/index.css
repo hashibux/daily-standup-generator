@@ -30,10 +30,10 @@
 }
 
 :root {
-  /* Dark is the only theme — brand navy (#00112D) with blue accents. */
+  /* Dark is the only theme — deep navy (#050B1F) with blue accents. */
   color-scheme: dark;
   --radius: 0.9rem;
-  --background: #00112d;
+  --background: #050b1f;
   --foreground: #f2f6fc;
   --card: #041a35;
   --card-foreground: #f2f6fc;
@@ -54,7 +54,7 @@
 }
 
 .dark {
-  --background: #00112d;
+  --background: #050b1f;
   --foreground: #f2f6fc;
   --card: #041a35;
   --card-foreground: #f2f6fc;
