@@ -220,7 +220,7 @@ export default function NightMarketFooter() {
       // cores stay well clear of the crop line.
       const y0 = s.nh * 0.75;
       const ty = small
-        ? s.nh * (0.34 + 0.14 * Math.random())
+        ? s.nh * (0.28 + 0.14 * Math.random())
         : s.nh * (0.15 + 0.25 * Math.random());
       rockets.push({
         x: s.nw * (0.05 + 0.9 * Math.random()), y: y0,
