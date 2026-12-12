@@ -23,7 +23,7 @@ Build your daily task report and share directly to WhatsApp.
 - Total working hours auto-calculated
 - Status preset chips (🟢 Ready / 🟡 In Progress / 🔴 Blocked or Needs Review)
 - Copy for WhatsApp + Open in WhatsApp (wa.me share link)
-- Auto date (Asia/Dhaka, DD-MM-YYYY) + fixed CC line for the team lead and PM
+- Auto date (Asia/Dhaka, DD-MM-YYYY); blank fields are hidden from the report
 - Toast feedback (no `alert()`)
 
 ## Dev

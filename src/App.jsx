@@ -21,9 +21,6 @@ import NightMarketFooter from "./components/NightMarketFooter";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
 
-// Fixed CC line — the report goes to the team lead and PM by default.
-const CC_LINE = "CC: @Tasnia Apu MM @Jahid bhai MM";
-
 const STATUS_PRESETS = [
   { label: "🟢 Ready", value: "🟢 Ready" },
   { label: "🟡 In Progress", value: "🟡 In Progress" },
@@ -119,6 +116,8 @@ function formatDuration(num) {
   return `${m}m`;
 }
 
+// Only what the user actually filled in appears in the report — empty
+// fields are omitted entirely rather than printed as placeholders.
 function buildMessage(projects) {
   const dateStr = getTodayFormattedDDMMYYYY();
   const lines = ["Daily Task Update", `Date: ${dateStr}`];
@@ -126,18 +125,18 @@ function buildMessage(projects) {
     const num = index + 1;
     lines.push("");
     lines.push(`${num}. ${proj.name.trim() || `Task ${num}`}`);
-    lines.push(`* Hours: ${formatDuration(proj.hours)}`);
-    lines.push(`* Status: ${proj.status.trim() || "🟡 In Progress"}`);
-    lines.push(`* Est. Remaining: ${proj.remaining.trim() || "N/A"}`);
-    // Omitted entirely when there is no blocker, handoff or target date.
+    if (proj.hours !== "") lines.push(`* Hours: ${formatDuration(proj.hours)}`);
+    if (proj.status.trim()) lines.push(`* Status: ${proj.status.trim()}`);
+    if (proj.remaining.trim()) lines.push(`* Est. Remaining: ${proj.remaining.trim()}`);
     const dependency = proj.dependency.trim();
     if (dependency) lines.push(`* Next / Dependency: ${dependency}`);
-    lines.push(`* Link: ${proj.link.trim() || "N/A"}`);
+    if (proj.link.trim()) lines.push(`* Link: ${proj.link.trim()}`);
   });
   const total = projects.reduce((s, p) => s + parseHours(p.hours), 0);
-  lines.push("");
-  lines.push(`Total Working Hours: ${formatDuration(total)}`);
-  lines.push(CC_LINE);
+  if (projects.some((p) => p.hours !== "")) {
+    lines.push("");
+    lines.push(`Total Working Hours: ${formatDuration(total)}`);
+  }
   return lines.join("\n");
 }
 
@@ -385,7 +384,7 @@ export default function App() {
                         className={fieldInput}
                       />
                       <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-                        Blank = N/A (done).
+                        Blank = hidden.
                       </p>
                     </div>
 
@@ -401,7 +400,7 @@ export default function App() {
                         className={fieldInput}
                       />
                       <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-                        Blank = line omitted.
+                        Blank = hidden.
                       </p>
                     </div>
                   </div>
