@@ -99,9 +99,9 @@ export default function ReportHero({ totalHours }) {
       aria-label="Today's report"
       className="rounded-[24px] bg-[#131318] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
     >
-      <div className="flex items-stretch gap-3 sm:gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[7vw] font-bold leading-none tracking-tight tabular-nums min-[400px]:text-[30px] sm:text-[44px]">
+          <p className="truncate text-[28px] font-bold leading-none tracking-tight tabular-nums min-[400px]:text-[32px] sm:text-[44px]">
             {day} {month} {year}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
@@ -112,10 +112,10 @@ export default function ReportHero({ totalHours }) {
           </div>
         </div>
 
-        <div className="w-px shrink-0 bg-white/10" aria-hidden="true" />
+        <div className="hidden w-px shrink-0 bg-white/10 sm:block" aria-hidden="true" />
 
-        <div className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-1 py-3 sm:w-[124px]">
-          <span className="text-[30px] font-bold leading-none tabular-nums sm:text-5xl">
+        <div className="flex w-full flex-row items-center justify-between rounded-2xl bg-white/[0.06] px-5 py-2.5 sm:w-[124px] sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:py-3">
+          <span className="text-[32px] font-bold leading-none tabular-nums sm:text-5xl">
             {formatFluid(animatedTotal, totalHours)}
           </span>
           <span className="text-xs text-white/50 sm:text-sm">{totalHours === 1 ? "hour" : "hours"}</span>
