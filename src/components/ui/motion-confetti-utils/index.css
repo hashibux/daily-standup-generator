@@ -1,0 +1,20 @@
+/* MotionConfetti: full-viewport, click-through particle stage. */
+.confetti-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-root {
+  position: absolute;
+  inset: 0;
+}
+
+/* Zero-size anchor at the burst origin; particles translate from it. */
+.confetti-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}

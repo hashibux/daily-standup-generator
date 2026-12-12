@@ -51,6 +51,8 @@
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
   --ring: #1f8bff;
+  /* Brand-blue marker accent (confetti palette). */
+  --marker: #1f8bff;
 }
 
 .dark {
@@ -72,6 +74,8 @@
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
   --ring: #1f8bff;
+  /* Brand-blue marker accent (confetti palette). */
+  --marker: #1f8bff;
 }
 
 @layer base {

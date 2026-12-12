@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import confetti from "canvas-confetti";
 import {
   Plus,
   Trash2,
@@ -13,6 +12,7 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
+import { ConfettiButton } from "./components/ui/xevrion-confetti-button";
 // Footer: animated night-market streetscape (fireworks + flickering
 // lights). Earlier footers are preserved in the repo (FooterSkyline
 // static image, CreatorFooterV2 photo card, CreatorFooter dark band,
@@ -33,30 +33,6 @@ const CELEBRATION_TOASTS = [
   "Pixels pushed. You did good ✨",
   "Done for today — rest those eyes 👀💤",
 ];
-
-const CONFETTI_COLORS = ["#25d366", "#1f8bff", "#ffd60a", "#ff453a", "#a78bfa", "#ffffff"];
-
-// Full celebration: staggered cannon volleys, ~2.6s. Skips entirely for
-// reduced-motion users (the toast alone is the reward there).
-function fireCelebration() {
-  try {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  } catch {
-    /* ignore — celebrate anyway */
-  }
-  const base = { colors: CONFETTI_COLORS, disableForReducedMotion: true, zIndex: 80 };
-  confetti({ ...base, particleCount: 90, spread: 80, startVelocity: 42, origin: { y: 0.6 } });
-  window.setTimeout(() => {
-    confetti({ ...base, particleCount: 55, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } });
-    confetti({ ...base, particleCount: 55, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } });
-  }, 180);
-  window.setTimeout(() => {
-    confetti({ ...base, particleCount: 110, spread: 110, startVelocity: 32, scalar: 0.9, origin: { y: 0.5 } });
-  }, 550);
-  window.setTimeout(() => {
-    confetti({ ...base, particleCount: 40, spread: 130, startVelocity: 26, scalar: 0.8, origin: { y: 0.4 } });
-  }, 1100);
-}
 
 function prefersReducedMotion() {
   try {
@@ -182,7 +158,6 @@ const fieldInput =
 
 export default function App() {
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
-  const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);
@@ -284,15 +259,12 @@ export default function App() {
       }
     }
     if (ok) {
-      setCopied(true);
       const pick = CELEBRATION_TOASTS[Math.floor(Math.random() * CELEBRATION_TOASTS.length)];
       setToast({ title: pick });
-      // Finish-line moment: full confetti volley. Never blocks the copy.
-      fireCelebration();
+      // Finish-line moment: the confetti button has already fired its burst.
       // Footer show: 5 seconds of mass fireworks over the night market.
       window.dispatchEvent(new Event("nm-celebrate"));
       scrollToFooter();
-      setTimeout(() => setCopied(false), 2000);
     } else {
       setToast({ title: "Copy failed — select the preview manually" });
     }
@@ -519,10 +491,16 @@ export default function App() {
 
             <div className="space-y-2.5 p-4 sm:p-5">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Button onClick={copyMessage} className="h-12 rounded-full text-[15px] font-semibold">
-                  {copied ? <Check /> : <Copy />}
-                  {copied ? "Copied" : "Copy"}
-                </Button>
+                <ConfettiButton
+                  onCelebrate={copyMessage}
+                  hint={null}
+                  className="w-full [&>div]:w-full [&_button]:h-12 [&_button]:w-full [&_button]:text-[15px] [&_button]:font-semibold"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Copy className="h-[18px] w-[18px]" />
+                    Hold to copy
+                  </span>
+                </ConfettiButton>
                 <a
                   href={whatsappHref}
                   target="_blank"
