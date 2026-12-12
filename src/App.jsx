@@ -305,7 +305,7 @@ export default function App() {
             </div>
             <Button
               onClick={addProject}
-              className="h-11 w-full rounded-full px-5 text-[15px] sm:w-auto"
+              className="hidden h-11 w-auto rounded-full px-5 text-[15px] sm:inline-flex"
             >
               <Plus />
               Add Project
@@ -413,6 +413,16 @@ export default function App() {
               </Card>
             ))}
           </div>
+
+          {/* Mobile: add-project sits right under the last card so the user
+              never has to scroll back up to reach it. */}
+          <Button
+            onClick={addProject}
+            className="h-12 w-full rounded-full text-[15px] sm:hidden"
+          >
+            <Plus />
+            Add Project
+          </Button>
 
           <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
             <CardHeader className="p-5 pb-0">
