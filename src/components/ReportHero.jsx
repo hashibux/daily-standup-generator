@@ -1,4 +1,5 @@
-import { Check, Clock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { cn } from "../lib/utils";
 
 // ── ReportHero: "Today's report" top card ───────────────────────────
@@ -37,8 +38,56 @@ function formatNumberClean(num) {
   return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
 }
 
+// Fluid display value: mid-flight numbers show one decimal, the
+// settled value uses the clean format (so "11", never "11.0").
+function formatFluid(num, target) {
+  if (Math.abs(num - target) < 0.0005) return formatNumberClean(target);
+  return String(Math.round(num * 10) / 10);
+}
+
+// Tween the displayed number toward the target (~550ms, ease-out).
+// Reduced-motion users get the instant value instead.
+function useAnimatedNumber(target) {
+  const [display, setDisplay] = useState(target);
+  const displayRef = useRef(target);
+  const rafRef = useRef(0);
+
+  useEffect(() => {
+    displayRef.current = display;
+  }, [display]);
+
+  useEffect(() => {
+    let reduced = false;
+    try {
+      reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      /* ignore — animate anyway */
+    }
+    cancelAnimationFrame(rafRef.current);
+    const from = displayRef.current;
+    if (reduced || from === target) {
+      setDisplay(target);
+      return;
+    }
+    const start = performance.now();
+    const duration = 550;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = from + (target - from) * eased;
+      setDisplay(t >= 1 ? target : val);
+      if (t < 1) rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [target]);
+
+  return display;
+}
+
 export default function ReportHero({ totalHours }) {
   const { day, month, year, weekdayLong, weekdayShort } = getDhakaParts();
+  const animatedTotal = useAnimatedNumber(totalHours);
   const todayIdx = WORKWEEK.indexOf(weekdayShort);
   // Past workdays (or the whole row on Fri/Sat, when the Sun–Thu week is over)
   // read as completed; today gets the spotlight; the rest are upcoming.
@@ -66,11 +115,8 @@ export default function ReportHero({ totalHours }) {
         <div className="w-px shrink-0 bg-white/10" aria-hidden="true" />
 
         <div className="flex w-[104px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-2 py-3 sm:w-[124px]">
-          <span className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-[#0a84ff]" aria-hidden="true" />
-            <span className="text-[40px] font-bold leading-none tabular-nums sm:text-5xl">
-              {formatNumberClean(totalHours)}
-            </span>
+          <span className="text-[40px] font-bold leading-none tabular-nums sm:text-5xl">
+            {formatFluid(animatedTotal, totalHours)}
           </span>
           <span className="text-sm text-white/50">{totalHours === 1 ? "hour" : "hours"}</span>
         </div>
