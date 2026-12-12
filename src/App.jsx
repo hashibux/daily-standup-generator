@@ -7,8 +7,6 @@ import {
   Check,
   MessageCircle,
   RotateCcw,
-  Moon,
-  Sun,
   Link2,
   AtSign,
 } from "lucide-react";
@@ -61,15 +59,6 @@ function fireCelebration() {
   window.setTimeout(() => {
     confetti({ ...base, particleCount: 40, spread: 130, startVelocity: 26, scalar: 0.8, origin: { y: 0.4 } });
   }, 1100);
-}
-
-function initialDark() {
-  try {
-    const h = new Date().getHours();
-    return h >= 17 || h < 6;
-  } catch {
-    return false;
-  }
 }
 
 function eveningNow() {
@@ -146,17 +135,12 @@ const fieldInput =
   "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
 
 export default function App() {
-  const [dark, setDark] = useState(initialDark);
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
   const [mentions, setMentions] = useState(DEFAULT_MENTIONS);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
 
   useEffect(() => {
     const update = () => {
@@ -275,19 +259,10 @@ export default function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex dark:bg-white/10">
+            <span className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex dark:bg-white/10">
               <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
               Live
             </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setDark((d) => !d)}
-              aria-label="Toggle appearance"
-              className="h-9 w-9 rounded-full"
-            >
-              {dark ? <Sun /> : <Moon />}
-            </Button>
           </div>
         </div>
       </header>
@@ -464,12 +439,12 @@ export default function App() {
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">{message.length}</span>
             </div>
 
-            <div className={cn("px-4 py-4 sm:px-5", dark ? "bg-[#0b141a]" : "bg-[#f5f5f7]")}>
+            <div className={cn("px-4 py-4 sm:px-5", "bg-[#0b141a]")}>
               <div
                 key={bubblePopKey}
                 className={cn(
                   "animate-bubble-pop rounded-2xl rounded-tl-md p-4",
-                  dark ? "bg-[#005c4b] text-white" : "bg-white text-[#1d1d1f] shadow-sm"
+                  "bg-[#005c4b] text-white"
                 )}
               >
                 <pre className="whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed sm:text-sm">
@@ -478,7 +453,7 @@ export default function App() {
                 <div
                   className={cn(
                     "mt-2 flex select-none items-center justify-end gap-1 text-[11px]",
-                    dark ? "text-white/70" : "text-muted-foreground"
+                    "text-white/70"
                   )}
                 >
                   <span className="tabular-nums">{clock}</span>
