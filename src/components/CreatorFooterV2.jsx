@@ -87,7 +87,7 @@ export default function CreatorFooterV2({ notify }) {
                     onError={() => setPhotoOk(false)}
                   />
                 ) : (
-                  <div className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-br from-[#0071e3] to-[#25d366] text-6xl font-bold text-white">
+                  <div className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-br from-[#1f8bff] to-[#0b5ed7] text-6xl font-bold text-white">
                     {CREATOR.name.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -97,7 +97,7 @@ export default function CreatorFooterV2({ notify }) {
               </div>
               <div className="flex items-center gap-2 px-1.5 pt-3">
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0071e3] to-[#25d366] text-[12px] font-bold text-white"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1f8bff] to-[#0b5ed7] text-[12px] font-bold text-white"
                   aria-hidden="true"
                 >
                   {CREATOR.name.charAt(0).toUpperCase()}

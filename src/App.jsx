@@ -37,7 +37,7 @@ const CELEBRATION_TOASTS = [
   "Done for today — rest those eyes 👀💤",
 ];
 
-const CONFETTI_COLORS = ["#25d366", "#0a84ff", "#ffd60a", "#ff453a", "#a78bfa", "#ffffff"];
+const CONFETTI_COLORS = ["#25d366", "#1f8bff", "#ffd60a", "#ff453a", "#a78bfa", "#ffffff"];
 
 // Full celebration: staggered cannon volleys, ~2.6s. Skips entirely for
 // reduced-motion users (the toast alone is the reward there).
@@ -246,7 +246,7 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-background/70 backdrop-blur-xl backdrop-saturate-150 dark:border-white/10">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-foreground text-[17px] font-semibold text-background">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#1f8bff] to-[#0b5ed7] text-[17px] font-semibold text-white shadow-[0_2px_10px_rgb(31_139_255/0.35)]">
               ✓
             </div>
             <div className="min-w-0">
@@ -439,7 +439,7 @@ export default function App() {
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">{message.length}</span>
             </div>
 
-            <div className={cn("px-4 py-4 sm:px-5", "bg-[#0b141a]")}>
+            <div className={cn("px-4 py-4 sm:px-5", "bg-[#051a2f]")}>
               <div
                 key={bubblePopKey}
                 className={cn(

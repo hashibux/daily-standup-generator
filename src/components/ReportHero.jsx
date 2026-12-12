@@ -97,7 +97,7 @@ export default function ReportHero({ totalHours }) {
   return (
     <section
       aria-label="Today's report"
-      className="rounded-[24px] bg-[#131318] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
+      className="rounded-[24px] border border-white/[0.07] bg-[#041f3a] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
         <div className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export default function ReportHero({ totalHours }) {
             {day} {month} {year}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-            <span className="rounded-full bg-[#0071e3] px-3.5 py-1.5 text-xs font-bold tracking-[0.16em]">
+            <span className="rounded-full bg-[#1f8bff] px-3.5 py-1.5 text-xs font-bold tracking-[0.16em]">
               {weekdayLong.toUpperCase()}
             </span>
             <span className="text-sm text-white/55">· Workweek: Sunday – Thursday</span>
@@ -133,7 +133,7 @@ export default function ReportHero({ totalHours }) {
               className={cn(
                 "flex h-14 flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] transition-colors sm:h-12 sm:flex-row sm:gap-2 sm:text-[15px]",
                 today
-                  ? "border-[#0a84ff]/70 bg-[#0a84ff]/15 font-semibold text-white shadow-[0_0_16px_rgb(10_132_255/0.35)]"
+                  ? "border-[#1f8bff]/70 bg-[#1f8bff]/15 font-semibold text-white shadow-[0_0_16px_rgb(31_139_255/0.35)]"
                   : done
                     ? "border-white/10 bg-white/[0.04] font-medium text-white/45"
                     : "border-white/10 bg-white/[0.04] font-medium text-white/60"
@@ -143,11 +143,11 @@ export default function ReportHero({ totalHours }) {
                 <span
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-                    today ? "bg-[#0a84ff]" : "bg-white/25"
+                    today ? "bg-[#1f8bff]" : "bg-white/25"
                   )}
                 >
                   <Check
-                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#131318]/70")}
+                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#041f3a]/70")}
                     strokeWidth={3.5}
                   />
                 </span>
