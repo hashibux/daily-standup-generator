@@ -383,9 +383,6 @@ export default function App() {
                         onChange={(e) => updateProject(project.id, "remaining", e.target.value)}
                         className={fieldInput}
                       />
-                      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-                        Blank = hidden.
-                      </p>
                     </div>
 
                     <div className="space-y-1.5">
@@ -399,9 +396,6 @@ export default function App() {
                         onChange={(e) => updateProject(project.id, "dependency", e.target.value)}
                         className={fieldInput}
                       />
-                      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-                        Blank = hidden.
-                      </p>
                     </div>
                   </div>
 
