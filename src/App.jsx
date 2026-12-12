@@ -20,6 +20,7 @@ import { Label } from "./components/ui/label";
 // Footer v2 (photo card). V1 dark band is preserved in
 // src/components/CreatorFooter.jsx + tag `footer-v1-dark-band`.
 import CreatorFooter from "./components/CreatorFooterV2";
+import HoursRuler from "./components/HoursRuler";
 
 const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
 
@@ -390,37 +391,23 @@ export default function App() {
                   )}
                 </CardHeader>
                 <CardContent className="space-y-4 p-5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="space-y-1.5 sm:col-span-2">
-                      <Label htmlFor={`name-${project.id}`} className="text-[13px] text-muted-foreground">
-                        Project
-                      </Label>
-                      <Input
-                        id={`name-${project.id}`}
-                        placeholder="Squad Pack"
-                        value={project.name}
-                        onChange={(e) => updateProject(project.id, "name", e.target.value)}
-                        className={fieldInput}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`hours-${project.id}`} className="text-[13px] text-muted-foreground">
-                        Hours
-                      </Label>
-                      <Input
-                        id={`hours-${project.id}`}
-                        type="number"
-                        min="0"
-                        max="24"
-                        step="0.5"
-                        inputMode="decimal"
-                        placeholder="4"
-                        value={project.hours}
-                        onChange={(e) => updateProject(project.id, "hours", e.target.value)}
-                        className={cn(fieldInput, "tabular-nums")}
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`name-${project.id}`} className="text-[13px] text-muted-foreground">
+                      Project
+                    </Label>
+                    <Input
+                      id={`name-${project.id}`}
+                      placeholder="Squad Pack"
+                      value={project.name}
+                      onChange={(e) => updateProject(project.id, "name", e.target.value)}
+                      className={fieldInput}
+                    />
                   </div>
+                  <HoursRuler
+                    id={`hours-${project.id}`}
+                    value={project.hours}
+                    onChange={(v) => updateProject(project.id, "hours", v)}
+                  />
 
                   <div className="space-y-1.5">
                     <Label htmlFor={`status-${project.id}`} className="text-[13px] text-muted-foreground">
