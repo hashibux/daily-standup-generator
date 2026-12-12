@@ -66,6 +66,26 @@ function prefersReducedMotion() {
   }
 }
 
+// Copy is the cue for the footer fireworks, so bring the footer into
+// view when they fire. Snapping is suspended during the long smooth
+// scroll (task-card snap points would otherwise fight it) and restored
+// as soon as it lands.
+function scrollToFooter() {
+  const footer = document.getElementById("site-footer");
+  if (!footer) return;
+  const root = document.documentElement;
+  const reduce = prefersReducedMotion();
+  root.style.scrollSnapType = "none";
+  footer.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
+  window.clearTimeout(scrollToFooter.timer);
+  scrollToFooter.timer = window.setTimeout(
+    () => {
+      root.style.scrollSnapType = "";
+    },
+    reduce ? 0 : 1000
+  );
+}
+
 // Brand mark from the header design: white rounded tile + cyan squiggle.
 function BrandMark() {
   return (
@@ -271,6 +291,7 @@ export default function App() {
       fireCelebration();
       // Footer show: 5 seconds of mass fireworks over the night market.
       window.dispatchEvent(new Event("nm-celebrate"));
+      scrollToFooter();
       setTimeout(() => setCopied(false), 2000);
     } else {
       setToast({ title: "Copy failed — select the preview manually" });

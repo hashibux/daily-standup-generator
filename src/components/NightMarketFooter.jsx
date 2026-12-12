@@ -367,7 +367,7 @@ export default function NightMarketFooter() {
   }, []);
 
   return (
-    <footer className="nm-site-footer relative mt-10 w-full overflow-hidden" aria-hidden="true">
+    <footer id="site-footer" className="nm-site-footer relative mt-10 w-full overflow-hidden" aria-hidden="true">
       <div className="nm-footer" ref={ref} />
     </footer>
   );
