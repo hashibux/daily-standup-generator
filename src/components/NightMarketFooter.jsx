@@ -215,9 +215,13 @@ export default function NightMarketFooter() {
     const launch = () => {
       const s = state, g = gravity * s.sc;
       // Rockets start hidden behind the buildings and burst in the
-      // cropped sky band; the lowest burst centre keeps the bright
-      // core clear of the top edge.
-      const y0 = s.nh * 0.75, ty = s.nh * (0.15 + 0.25 * Math.random());
+      // cropped sky band. On phones the sky is trimmed harder, so bursts
+      // aim lower — blooming right over the rooftops where the bright
+      // cores stay well clear of the crop line.
+      const y0 = s.nh * 0.75;
+      const ty = small
+        ? s.nh * (0.34 + 0.14 * Math.random())
+        : s.nh * (0.15 + 0.25 * Math.random());
       rockets.push({
         x: s.nw * (0.05 + 0.9 * Math.random()), y: y0,
         vx: rnd(-5, 5) * s.sc,
@@ -233,7 +237,7 @@ export default function NightMarketFooter() {
       const col2 = Math.random() < 0.3 ? pick() : null;
       // Slightly larger shells on phones so the tighter sky still
       // reads full during the barrage.
-      const boost = small ? 1.25 : 1;
+      const boost = small ? 1.15 : 1;
       const speed = sc * (style < 0.33 ? 150 : style < 0.66 ? 210 : 110) * boost;
       const willow = style > 0.66;
       for (let i = 0; i < n; i++) {
@@ -364,11 +368,7 @@ export default function NightMarketFooter() {
 
   return (
     <footer className="nm-site-footer relative mt-10 w-full overflow-hidden" aria-hidden="true">
-      <div className="relative">
-        <div ref={ref} className="nm-footer" />
-        {/* Soft blend into the app background so the band has no hard edge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-background to-transparent sm:h-24" />
-      </div>
+      <div className="nm-footer" ref={ref} />
     </footer>
   );
 }
