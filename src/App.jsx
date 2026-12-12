@@ -15,9 +15,10 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
-// Footer v2 (photo card). V1 dark band is preserved in
-// src/components/CreatorFooter.jsx + tag `footer-v1-dark-band`.
-import CreatorFooter from "./components/CreatorFooterV2";
+// Footer: full-bleed skyline image. Earlier footers are preserved in the
+// repo (CreatorFooterV2 photo card, CreatorFooter dark band, and tag
+// `footer-v1-dark-band`) — swap the import below to restore one.
+import FooterSkyline from "./components/FooterSkyline";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
 
@@ -234,10 +235,6 @@ export default function App() {
     setProjects([createEmptyProject()]);
     setMentions(DEFAULT_MENTIONS);
     setToast({ title: "Reset done" });
-  }, []);
-
-  const notify = useCallback((title) => {
-    setToast({ title });
   }, []);
 
   return (
@@ -498,7 +495,7 @@ export default function App() {
         </aside>
       </main>
 
-      <CreatorFooter notify={notify} />
+      <FooterSkyline />
 
       {/* iOS-style floating banner */}
       {toast && (
