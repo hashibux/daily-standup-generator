@@ -14,17 +14,16 @@ Build your daily task report and share directly to WhatsApp.
 - Tailwind CSS v4
 - shadcn-style UI (`src/components/ui`: button, card, input, label, badge, separator)
 - lucide-react icons
-- Dark mode by default (class-based, with light/dark toggle)
+- Dark mode only (no toggle)
 
 ## Features
 
-- Add one or more projects with hours, delivery status, and Figma links
-- Live WhatsApp message preview with character count (dark bubble `#005c4b` in dark mode)
-- Total hours auto-calculated
-- Status preset chips (work in progress, need feedback, completed, in review)
+- One card per task: name, hours, status, remaining estimate, dependency, link
+- Live WhatsApp message preview with character count (dark bubble `#005c4b`)
+- Total working hours auto-calculated
+- Status preset chips (🟢 Ready / 🟡 In Progress / 🔴 Blocked or Needs Review)
 - Copy for WhatsApp + Open in WhatsApp (wa.me share link)
-- Footer mentions with reset to default
-- Auto date (Asia/Dhaka, DD-MM-YYYY)
+- Auto date (Asia/Dhaka, DD-MM-YYYY) + fixed CC line for the team lead and PM
 - Toast feedback (no `alert()`)
 
 ## Dev

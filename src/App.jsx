@@ -6,13 +6,11 @@ import {
   Copy,
   Check,
   MessageCircle,
-  RotateCcw,
   Link2,
-  AtSign,
 } from "lucide-react";
 import { cn } from "./lib/utils";
 import { Button } from "./components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 // Footer: animated night-market streetscape (fireworks + flickering
@@ -23,13 +21,13 @@ import NightMarketFooter from "./components/NightMarketFooter";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
 
-const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
+// Fixed CC line — the report goes to the team lead and PM by default.
+const CC_LINE = "CC: @Tasnia Apu MM @Jahid bhai MM";
 
 const STATUS_PRESETS = [
-  { label: "🟡 In progress", value: "🟡 work in progress" },
-  { label: "🔴 Need feedback", value: "🔴 Need feedback from " },
-  { label: "✅ Completed", value: "✅ Completed" },
-  { label: "🔵 In review", value: "🔵 In review" },
+  { label: "🟢 Ready", value: "🟢 Ready" },
+  { label: "🟡 In Progress", value: "🟡 In Progress" },
+  { label: "🔴 Blocked / Needs Review", value: "🔴 Blocked or Needs Review" },
 ];
 
 const CELEBRATION_TOASTS = [
@@ -72,13 +70,16 @@ function eveningNow() {
   }
 }
 
+// One card = one task, matching one numbered block in the report.
 function createEmptyProject() {
   return {
     id: `proj_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     name: "",
     hours: "",
-    status: "🟡 work in progress",
-    figmaLink: "",
+    status: "🟡 In Progress",
+    remaining: "",
+    dependency: "",
+    link: "",
   };
 }
 
@@ -107,29 +108,36 @@ function parseHours(val) {
   return num;
 }
 
-function formatNumberClean(num) {
-  return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
+// Report style: 4h / 30m / 0h, and combined as "4h 30m".
+function formatDuration(num) {
+  const totalMinutes = Math.round(parseHours(num) * 60);
+  if (totalMinutes <= 0) return "0h";
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return `${m}m`;
 }
 
-function buildMessage(projects, mentions) {
+function buildMessage(projects) {
   const dateStr = getTodayFormattedDDMMYYYY();
   const lines = ["Daily Task Update", `Date: ${dateStr}`];
   projects.forEach((proj, index) => {
     const num = index + 1;
     lines.push("");
-    lines.push(`${num}. ${proj.name.trim() || `Project ${num}`}`);
-    lines.push("");
-    lines.push(`* Total Hours: ${formatNumberClean(parseHours(proj.hours))} hours`);
-    lines.push(`* Delivery Status: ${proj.status.trim() || "🟡 work in progress"}`);
-    lines.push(`* Figma Link: ${proj.figmaLink.trim() || "N/A"}`);
+    lines.push(`${num}. ${proj.name.trim() || `Task ${num}`}`);
+    lines.push(`* Hours: ${formatDuration(proj.hours)}`);
+    lines.push(`* Status: ${proj.status.trim() || "🟡 In Progress"}`);
+    lines.push(`* Est. Remaining: ${proj.remaining.trim() || "N/A"}`);
+    // Omitted entirely when there is no blocker, handoff or target date.
+    const dependency = proj.dependency.trim();
+    if (dependency) lines.push(`* Next / Dependency: ${dependency}`);
+    lines.push(`* Link: ${proj.link.trim() || "N/A"}`);
   });
   const total = projects.reduce((s, p) => s + parseHours(p.hours), 0);
   lines.push("");
-  lines.push(`Total Working Hours: ${formatNumberClean(total)} hours`);
-  if (mentions.trim()) {
-    lines.push("");
-    lines.push(mentions.trim());
-  }
+  lines.push(`Total Working Hours: ${formatDuration(total)}`);
+  lines.push(CC_LINE);
   return lines.join("\n");
 }
 
@@ -138,7 +146,6 @@ const fieldInput =
 
 export default function App() {
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
-  const [mentions, setMentions] = useState(DEFAULT_MENTIONS);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
@@ -165,7 +172,7 @@ export default function App() {
   }, [toast]);
 
   const totalHours = useMemo(() => projects.reduce((s, p) => s + parseHours(p.hours), 0), [projects]);
-  const message = useMemo(() => buildMessage(projects, mentions), [projects, mentions]);
+  const message = useMemo(() => buildMessage(projects), [projects]);
   const whatsappHref = useMemo(() => `https://wa.me/?text=${encodeURIComponent(message)}`, [message]);
 
   // Subtle preview pop — debounced so typing on phones doesn't jitter.
@@ -180,17 +187,17 @@ export default function App() {
 
   const addProject = useCallback(() => {
     setProjects((prev) => [...prev, createEmptyProject()]);
-    setToast({ title: "Project added" });
+    setToast({ title: "Task added" });
   }, []);
 
   const removeProject = useCallback(
     (id) => {
       if (projects.length <= 1) {
-        setToast({ title: "At least one project is required" });
+        setToast({ title: "At least one task is required" });
         return;
       }
       setProjects((prev) => prev.filter((p) => p.id !== id));
-      setToast({ title: "Project removed" });
+      setToast({ title: "Task removed" });
     },
     [projects.length]
   );
@@ -236,7 +243,6 @@ export default function App() {
 
   const resetAll = useCallback(() => {
     setProjects([createEmptyProject()]);
-    setMentions(DEFAULT_MENTIONS);
     setToast({ title: "Reset done" });
   }, []);
 
@@ -275,15 +281,15 @@ export default function App() {
           {/* Section heading */}
           <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">Projects</h2>
-              <p className="text-[13px] text-muted-foreground">Hours, status and Figma link per project.</p>
+              <h2 className="text-xl font-semibold tracking-tight">Tasks</h2>
+              <p className="text-[13px] text-muted-foreground">One card per task — hours, status and link.</p>
             </div>
             <Button
               onClick={addProject}
               className="hidden h-11 w-auto rounded-full px-5 text-[15px] sm:inline-flex"
             >
               <Plus />
-              Add Project
+              Add Task
             </Button>
           </div>
 
@@ -299,7 +305,7 @@ export default function App() {
                       {idx + 1}
                     </span>
                     <CardTitle className="text-[15px] font-semibold tracking-tight">
-                      {project.name.trim() ? project.name.trim() : `Project ${idx + 1}`}
+                      {project.name.trim() ? project.name.trim() : `Task ${idx + 1}`}
                     </CardTitle>
                   </div>
                   {projects.length > 1 && (
@@ -307,7 +313,7 @@ export default function App() {
                       variant="ghost"
                       size="sm"
                       onClick={() => removeProject(project.id)}
-                      aria-label={`Remove project ${idx + 1}`}
+                      aria-label={`Remove task ${idx + 1}`}
                       className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 />
@@ -317,11 +323,11 @@ export default function App() {
                 <CardContent className="space-y-4 p-5">
                   <div className="space-y-1.5">
                     <Label htmlFor={`name-${project.id}`} className="text-[13px] text-muted-foreground">
-                      Project
+                      Task name
                     </Label>
                     <Input
                       id={`name-${project.id}`}
-                      placeholder="Squad Pack"
+                      placeholder="Squad Pack redesign"
                       value={project.name}
                       onChange={(e) => updateProject(project.id, "name", e.target.value)}
                       className={fieldInput}
@@ -339,17 +345,14 @@ export default function App() {
                     </Label>
                     <Input
                       id={`status-${project.id}`}
-                      placeholder="🔴 Need feedback from Fuad Bhai"
+                      placeholder="🔴 Blocked or Needs Review"
                       value={project.status}
                       onChange={(e) => updateProject(project.id, "status", e.target.value)}
                       className={fieldInput}
                     />
                     <div className="flex flex-wrap gap-2 pt-1.5" role="group" aria-label="Status presets">
                       {STATUS_PRESETS.map((preset) => {
-                        const active =
-                          project.status.trim() === preset.value.trim() ||
-                          (preset.value === "🔴 Need feedback from " &&
-                            project.status.startsWith("🔴 Need feedback from"));
+                        const active = project.status.trim() === preset.value.trim();
                         return (
                           <button
                             key={preset.label}
@@ -369,18 +372,52 @@ export default function App() {
                     </div>
                   </div>
 
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`remaining-${project.id}`} className="text-[13px] text-muted-foreground">
+                        Est. remaining
+                      </Label>
+                      <Input
+                        id={`remaining-${project.id}`}
+                        placeholder="~3h"
+                        value={project.remaining}
+                        onChange={(e) => updateProject(project.id, "remaining", e.target.value)}
+                        className={fieldInput}
+                      />
+                      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+                        Blank = N/A (done).
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`dependency-${project.id}`} className="text-[13px] text-muted-foreground">
+                        Next / dependency
+                      </Label>
+                      <Input
+                        id={`dependency-${project.id}`}
+                        placeholder="Fuad Bhai review"
+                        value={project.dependency}
+                        onChange={(e) => updateProject(project.id, "dependency", e.target.value)}
+                        className={fieldInput}
+                      />
+                      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+                        Blank = line omitted.
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
-                    <Label htmlFor={`figma-${project.id}`} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <Label htmlFor={`link-${project.id}`} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                       <Link2 className="h-3.5 w-3.5" />
-                      Figma link
+                      Link
                     </Label>
                     <Input
-                      id={`figma-${project.id}`}
+                      id={`link-${project.id}`}
                       type="url"
                       inputMode="url"
                       placeholder="figma.com/design/…"
-                      value={project.figmaLink}
-                      onChange={(e) => updateProject(project.id, "figmaLink", e.target.value)}
+                      value={project.link}
+                      onChange={(e) => updateProject(project.id, "link", e.target.value)}
                       className={cn(fieldInput, "font-mono")}
                     />
                   </div>
@@ -396,35 +433,9 @@ export default function App() {
             className="h-12 w-full rounded-full text-[15px] sm:hidden"
           >
             <Plus />
-            Add Project
+            Add Task
           </Button>
 
-          <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
-            <CardHeader className="p-5 pb-0">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-                  <AtSign className="h-4 w-4 text-muted-foreground" />
-                  Mentions
-                </CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setMentions(DEFAULT_MENTIONS);
-                    setToast({ title: "Mentions reset" });
-                  }}
-                  className="h-8 rounded-full px-3 text-[13px] font-medium text-primary hover:bg-primary/10 hover:text-primary"
-                >
-                  <RotateCcw />
-                  Reset
-                </Button>
-              </div>
-              <CardDescription className="text-[13px]">Added to the bottom of your message.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-5">
-              <Input value={mentions} onChange={(e) => setMentions(e.target.value)} className={fieldInput} />
-            </CardContent>
-          </Card>
         </section>
 
         {/* Preview column */}
