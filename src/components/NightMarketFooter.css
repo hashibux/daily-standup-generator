@@ -1,5 +1,5 @@
 /* Night Market Footer: component styles */
-.nm-footer { position: relative; width: 100%; aspect-ratio: 2048 / 618; overflow: hidden; background: #050b1f; }
+.nm-footer { position: relative; width: 100%; aspect-ratio: 2048 / 563; overflow: hidden; background: #050b1f; }
 .nm-footer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .nm-footer .nm-fw { z-index: 1; }   /* fireworks: behind the city */
 .nm-footer .nm-img { z-index: 2; }  /* city with keyed sky and flickering lights */
