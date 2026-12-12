@@ -15,10 +15,11 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
-// Footer: full-bleed skyline image. Earlier footers are preserved in the
-// repo (CreatorFooterV2 photo card, CreatorFooter dark band, and tag
-// `footer-v1-dark-band`) — swap the import below to restore one.
-import FooterSkyline from "./components/FooterSkyline";
+// Footer: animated night-market streetscape (fireworks + flickering
+// lights). Earlier footers are preserved in the repo (FooterSkyline
+// static image, CreatorFooterV2 photo card, CreatorFooter dark band,
+// and tag `footer-v1-dark-band`) — swap the import below to restore one.
+import NightMarketFooter from "./components/NightMarketFooter";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
 
@@ -492,7 +493,7 @@ export default function App() {
         </aside>
       </main>
 
-      <FooterSkyline />
+      <NightMarketFooter />
 
       {/* iOS-style floating banner */}
       {toast && (
