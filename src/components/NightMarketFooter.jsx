@@ -1,5 +1,5 @@
 import "./NightMarketFooter.css";
-import streetscape from "../assets/night-market-streetscape.jpg";
+import streetscape from "../assets/night-market-streetscape.webp";
 
 // ── NightMarketFooter ───────────────────────────────────────────────
 // Animated night-market streetscape: storefront lights always flicker,
@@ -12,19 +12,22 @@ const LAMP = [255, 160, 60];
 const STRING = [255, 205, 130];
 const RED = [255, 50, 50];
 
-const WINDOWS = [
-  [527, 432], [527, 416], [733, 442], [800, 432], [857, 428], [1087, 450], [1200, 456],
-  [1245, 454], [1333, 378], [1356, 442], [1431, 428], [1790, 450], [1808, 450], [1914, 390],
+// Warm light clusters measured from the artwork (x, y, weight). Weight is
+// the cluster's pixel mass: it drives the flicker radius. The tallest
+// antenna in the skyline carries the red beacon.
+const LIGHTS = [
+  [1873, 333, 6], [1827, 334, 22], [349, 335, 10], [289, 336, 9], [1393, 337, 11],
+  [991, 340, 23], [1229, 343, 36], [524, 347, 14], [1508, 348, 7], [1205, 349, 39],
+  [1297, 349, 8], [681, 350, 10], [155, 351, 7], [493, 353, 11], [1067, 368, 9],
+  [219, 374, 6], [1515, 409, 7], [1623, 417, 7], [1566, 425, 9], [119, 430, 39],
+  [1345, 434, 13], [804, 435, 76], [1327, 436, 86], [1852, 440, 10], [1882, 440, 55],
+  [1906, 451, 17], [329, 481, 16], [1772, 481, 61], [1798, 481, 43], [1513, 485, 24],
+  [283, 486, 31], [1709, 487, 55], [802, 488, 73], [524, 490, 106], [1350, 503, 17],
+  [245, 506, 7], [737, 508, 64], [1248, 510, 9], [1545, 510, 16], [1202, 513, 64],
+  [1798, 519, 20], [1649, 523, 25], [1709, 523, 17], [1762, 534, 42], [104, 565, 21],
+  [976, 572, 10], [105, 578, 10], [1143, 581, 7], [971, 626, 31],
 ];
-const LAMP_X = [110, 300, 455, 610, 718, 845, 955, 1065, 1170, 1270, 1390, 1530, 1650, 1775, 1890];
-const LAMP_Y = 498;
-const STRINGS = [
-  [190, 318, 360, 352, 26, 14],
-  [548, 350, 745, 342, 20, 12],
-  [1030, 324, 1200, 350, 18, 12],
-  [1470, 350, 1690, 344, 24, 14],
-];
-const BEACON = [1456, 188];
+const BEACON = [1451, 193];
 const PALETTE = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#ffffff", "#ff9f1c", "#b388ff"];
 
 const rnd = (a, b) => a + (b - a) * Math.random();
@@ -40,14 +43,10 @@ function makeLights() {
       dip: 0, nextDip: rnd(1, 8),
     });
   };
-  WINDOWS.forEach((w) => add(w[0], w[1], 8, WARM));
-  LAMP_X.forEach((x) => add(x, LAMP_Y, 14, LAMP));
-  STRINGS.forEach((s) => {
-    const n = s[5];
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      add(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t + s[4] * 4 * t * (1 - t), 5, STRING, rnd(0.8, 1));
-    }
+  LIGHTS.forEach(([x, y, n]) => {
+    const r = Math.min(15, Math.max(6, 5 + Math.sqrt(n)));
+    const c = n >= 50 ? LAMP : y < 400 && n <= 16 ? STRING : WARM;
+    add(x, y, r, c);
   });
   add(BEACON[0], BEACON[1], 6, RED, 1);
   return out;
