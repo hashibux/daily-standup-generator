@@ -106,6 +106,35 @@
   }
 }
 
+/* ---------- Task focus: one task at a time ---------- */
+
+/* Gentle snapping: when a scroll settles near a task card's top edge,
+   the card slides up under the sticky header so the whole task is in
+   view. Proximity (not mandatory) keeps the hero, preview and footer
+   freely scrollable. */
+html {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+}
+
+.task-card {
+  scroll-snap-align: start;
+  /* Clear the sticky header (61px) + breathing room. */
+  scroll-margin-top: 72px;
+}
+
+/* Never fight the on-screen keyboard: suspend snapping while a field
+   is focused. Unsupported browsers simply keep snapping. */
+html:has(input:focus, textarea:focus) {
+  scroll-snap-type: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 /* ---------- Cozy motion: finish-line + micro-motion ---------- */
 
 @keyframes pill-pop {

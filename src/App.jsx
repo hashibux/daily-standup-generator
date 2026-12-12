@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import {
   Plus,
@@ -62,6 +62,14 @@ function eveningNow() {
   try {
     const h = new Date().getHours();
     return h >= 17 || h < 5;
+  } catch {
+    return false;
+  }
+}
+
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;
   }
@@ -149,6 +157,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);
+  const pendingScrollRef = useRef(null);
 
   useEffect(() => {
     const update = () => {
@@ -185,9 +194,28 @@ export default function App() {
   }, []);
 
   const addProject = useCallback(() => {
-    setProjects((prev) => [...prev, createEmptyProject()]);
+    const project = createEmptyProject();
+    pendingScrollRef.current = project.id;
+    setProjects((prev) => [...prev, project]);
     setToast({ title: "Task added" });
   }, []);
+
+  // After "Add Task", bring the new card into view so the snap takes
+  // the user straight to its full-screen focus view. Wait for the
+  // entrance animation to settle first, otherwise the scroll targets
+  // the card mid-translate and lands a few pixels off the snap point.
+  useEffect(() => {
+    const id = pendingScrollRef.current;
+    if (!id) return;
+    pendingScrollRef.current = null;
+    const timer = window.setTimeout(() => {
+      document.getElementById(`task-card-${id}`)?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [projects]);
 
   const removeProject = useCallback(
     (id) => {
@@ -278,25 +306,17 @@ export default function App() {
           <ReportHero totalHours={totalHours} />
 
           {/* Section heading */}
-          <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight">Tasks</h2>
-              <p className="text-[13px] text-muted-foreground">One card per task — hours, status and link.</p>
-            </div>
-            <Button
-              onClick={addProject}
-              className="hidden h-11 w-auto rounded-full px-5 text-[15px] sm:inline-flex"
-            >
-              <Plus />
-              Add Task
-            </Button>
+          <div className="px-1">
+            <h2 className="text-xl font-semibold tracking-tight">Tasks</h2>
+            <p className="text-[13px] text-muted-foreground">One card per task — hours, status and link.</p>
           </div>
 
           <div className="space-y-4">
             {projects.map((project, idx) => (
               <Card
                 key={project.id}
-                className="animate-card-in rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
+                id={`task-card-${project.id}`}
+                className="task-card animate-card-in rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
               >
                 <CardHeader className="flex-row items-center justify-between space-y-0 p-5 pb-0">
                   <div className="flex items-center gap-2.5">
@@ -419,11 +439,11 @@ export default function App() {
             ))}
           </div>
 
-          {/* Mobile: add-project sits right under the last card so the user
-              never has to scroll back up to reach it. */}
+          {/* Add Task sits right under the last card so the user never
+              has to scroll back up to reach it (all screen sizes). */}
           <Button
             onClick={addProject}
-            className="h-12 w-full rounded-full text-[15px] sm:hidden"
+            className="h-12 w-full rounded-full text-[15px]"
           >
             <Plus />
             Add Task
