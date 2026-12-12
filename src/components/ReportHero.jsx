@@ -99,9 +99,9 @@ export default function ReportHero({ totalHours }) {
       aria-label="Today's report"
       className="rounded-[24px] bg-[#131318] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
     >
-      <div className="flex items-stretch gap-4">
+      <div className="flex items-stretch gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[34px] font-bold leading-none tracking-tight tabular-nums sm:text-[44px]">
+          <p className="truncate text-[7vw] font-bold leading-none tracking-tight tabular-nums min-[400px]:text-[30px] sm:text-[44px]">
             {day} {month} {year}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
@@ -114,11 +114,11 @@ export default function ReportHero({ totalHours }) {
 
         <div className="w-px shrink-0 bg-white/10" aria-hidden="true" />
 
-        <div className="flex w-[104px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-2 py-3 sm:w-[124px]">
-          <span className="text-[40px] font-bold leading-none tabular-nums sm:text-5xl">
+        <div className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-1 py-3 sm:w-[124px]">
+          <span className="text-[30px] font-bold leading-none tabular-nums sm:text-5xl">
             {formatFluid(animatedTotal, totalHours)}
           </span>
-          <span className="text-sm text-white/50">{totalHours === 1 ? "hour" : "hours"}</span>
+          <span className="text-xs text-white/50 sm:text-sm">{totalHours === 1 ? "hour" : "hours"}</span>
         </div>
       </div>
 
@@ -131,7 +131,7 @@ export default function ReportHero({ totalHours }) {
               key={d}
               aria-current={today ? "date" : undefined}
               className={cn(
-                "flex h-12 items-center justify-center gap-1.5 rounded-2xl border text-sm transition-colors sm:gap-2 sm:text-[15px]",
+                "flex h-14 flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] transition-colors sm:h-12 sm:flex-row sm:gap-2 sm:text-[15px]",
                 today
                   ? "border-[#0a84ff]/70 bg-[#0a84ff]/15 font-semibold text-white shadow-[0_0_16px_rgb(10_132_255/0.35)]"
                   : done
@@ -154,7 +154,7 @@ export default function ReportHero({ totalHours }) {
               ) : (
                 <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />
               )}
-              <span className="truncate">
+              <span className="max-w-full truncate text-center">
                 {d}
                 <span className="sr-only">{today ? ", today" : done ? ", completed" : ""}</span>
               </span>
