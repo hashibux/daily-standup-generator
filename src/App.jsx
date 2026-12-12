@@ -489,9 +489,6 @@ export default function App() {
             </div>
           </Card>
 
-          <p className="px-2 text-center text-xs leading-relaxed text-muted-foreground sm:text-left">
-            Tap a status pill to fill the field, then type the reviewer&apos;s name.
-          </p>
         </aside>
       </main>
 
