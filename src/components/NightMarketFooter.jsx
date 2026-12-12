@@ -13,17 +13,18 @@ const STRING = [255, 205, 130];
 const RED = [255, 50, 50];
 
 const WINDOWS = [
-  [527, 582], [527, 566], [733, 592], [800, 582], [857, 578], [1087, 600], [1200, 606],
-  [1245, 604], [1333, 528], [1356, 592], [1431, 578], [1790, 600], [1808, 600], [1914, 540],
+  [527, 432], [527, 416], [733, 442], [800, 432], [857, 428], [1087, 450], [1200, 456],
+  [1245, 454], [1333, 378], [1356, 442], [1431, 428], [1790, 450], [1808, 450], [1914, 390],
 ];
 const LAMP_X = [110, 300, 455, 610, 718, 845, 955, 1065, 1170, 1270, 1390, 1530, 1650, 1775, 1890];
+const LAMP_Y = 498;
 const STRINGS = [
-  [190, 468, 360, 502, 26, 14],
-  [548, 500, 745, 492, 20, 12],
-  [1030, 474, 1200, 500, 18, 12],
-  [1470, 500, 1690, 494, 24, 14],
+  [190, 318, 360, 352, 26, 14],
+  [548, 350, 745, 342, 20, 12],
+  [1030, 324, 1200, 350, 18, 12],
+  [1470, 350, 1690, 344, 24, 14],
 ];
-const BEACON = [1456, 338];
+const BEACON = [1456, 188];
 const PALETTE = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#ffffff", "#ff9f1c", "#b388ff"];
 
 const rnd = (a, b) => a + (b - a) * Math.random();
@@ -40,7 +41,7 @@ function makeLights() {
     });
   };
   WINDOWS.forEach((w) => add(w[0], w[1], 8, WARM));
-  LAMP_X.forEach((x) => add(x, 648, 14, LAMP));
+  LAMP_X.forEach((x) => add(x, LAMP_Y, 14, LAMP));
   STRINGS.forEach((s) => {
     const n = s[5];
     for (let i = 0; i < n; i++) {
@@ -211,7 +212,10 @@ export default function NightMarketFooter() {
 
     const launch = () => {
       const s = state, g = gravity * s.sc;
-      const y0 = s.nh * 0.7, ty = s.nh * (0.1 + 0.32 * Math.random());
+      // Rockets start hidden behind the buildings and burst in the
+      // cropped sky band; the lowest burst centre keeps the bright
+      // core clear of the top edge.
+      const y0 = s.nh * 0.75, ty = s.nh * (0.15 + 0.25 * Math.random());
       rockets.push({
         x: s.nw * (0.05 + 0.9 * Math.random()), y: y0,
         vx: rnd(-5, 5) * s.sc,
@@ -225,7 +229,7 @@ export default function NightMarketFooter() {
       const style = Math.random();
       const n = Math.floor(rnd(110, 170));
       const col2 = Math.random() < 0.3 ? pick() : null;
-      const speed = sc * (style < 0.33 ? 190 : style < 0.66 ? 270 : 130);
+      const speed = sc * (style < 0.33 ? 150 : style < 0.66 ? 210 : 110);
       const willow = style > 0.66;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -235,7 +239,7 @@ export default function NightMarketFooter() {
           vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
           life: 0, max: willow ? rnd(2.2, 3.0) : rnd(1.5, 2.2),
           col: col2 && i % 2 ? col2 : col,
-          size: rnd(2.6, 4.2) * sc,
+          size: rnd(2.4, 3.8) * sc,
           drag: willow ? 0.55 : 0.35,
           gw: willow ? 0.35 : 1,
         });
