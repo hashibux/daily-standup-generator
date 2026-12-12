@@ -21,6 +21,7 @@ import { Label } from "./components/ui/label";
 // src/components/CreatorFooter.jsx + tag `footer-v1-dark-band`.
 import CreatorFooter from "./components/CreatorFooterV2";
 import HoursRuler from "./components/HoursRuler";
+import ReportHero from "./components/ReportHero";
 
 const DEFAULT_MENTIONS = "@⁨Tasnia Apu MM⁩  apu @⁨Jahid bhai MM⁩";
 
@@ -304,49 +305,7 @@ export default function App() {
       <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
         {/* Form column */}
         <section className="min-w-0 space-y-5 lg:col-span-7">
-          {/* Total */}
-          <Card className="rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[17px] font-semibold tracking-tight">Today&apos;s report</p>
-                  <p className="text-[13px] text-muted-foreground">
-                    {getTodayFormattedDDMMYYYY()} · auto-added to your message
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[28px] font-semibold tabular-nums leading-none tracking-tight">
-                    {formatNumberClean(totalHours)}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{totalHours === 1 ? "hour" : "hours"}</p>
-                </div>
-              </div>
-              <p className="mt-2 text-[13px] font-medium text-muted-foreground" aria-live="polite">
-                {mood}
-              </p>
-              <div className="mt-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="sr-only">Workday progress</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {formatNumberClean(Math.min(totalHours, 8))}/8h
-                  </span>
-                </div>
-                <div
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10"
-                  role="progressbar"
-                  aria-valuenow={Math.round(dayProgress * 100)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Workday progress toward 8 hours"
-                >
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-[width] duration-500 ease-out"
-                    style={{ width: `${dayProgress * 100}%` }}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <ReportHero totalHours={totalHours} mood={mood} dayProgress={dayProgress} />
 
           {/* Section heading */}
           <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
