@@ -63,14 +63,6 @@ function fireCelebration() {
   }, 1100);
 }
 
-function hoursMood(total) {
-  if (total <= 0) return "blank canvas — add your first hour";
-  if (total < 4) return "warming up…";
-  if (total < 8) return "half-day hero 💪";
-  if (total <= 8) return "full day — survived 🎉";
-  return "overtime legend — go home 🏠";
-}
-
 function initialDark() {
   try {
     const h = new Date().getHours();
@@ -189,8 +181,6 @@ export default function App() {
   const totalHours = useMemo(() => projects.reduce((s, p) => s + parseHours(p.hours), 0), [projects]);
   const message = useMemo(() => buildMessage(projects, mentions), [projects, mentions]);
   const whatsappHref = useMemo(() => `https://wa.me/?text=${encodeURIComponent(message)}`, [message]);
-  const mood = useMemo(() => hoursMood(totalHours), [totalHours]);
-  const dayProgress = useMemo(() => Math.min(totalHours / 8, 1), [totalHours]);
 
   // Subtle preview pop — debounced so typing on phones doesn't jitter.
   useEffect(() => {
@@ -305,7 +295,7 @@ export default function App() {
       <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
         {/* Form column */}
         <section className="min-w-0 space-y-5 lg:col-span-7">
-          <ReportHero totalHours={totalHours} mood={mood} dayProgress={dayProgress} />
+          <ReportHero totalHours={totalHours} />
 
           {/* Section heading */}
           <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">

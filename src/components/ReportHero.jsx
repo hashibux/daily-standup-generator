@@ -37,9 +37,13 @@ function formatNumberClean(num) {
   return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
 }
 
-export default function ReportHero({ totalHours, mood, dayProgress }) {
+export default function ReportHero({ totalHours }) {
   const { day, month, year, weekdayLong, weekdayShort } = getDhakaParts();
   const todayIdx = WORKWEEK.indexOf(weekdayShort);
+  // Past workdays (or the whole row on Fri/Sat, when the Sun–Thu week is over)
+  // read as completed; today gets the spotlight; the rest are upcoming.
+  const isCompleted = (i) => todayIdx === -1 || i < todayIdx;
+  const isToday = (i) => i === todayIdx;
 
   return (
     <section
@@ -74,55 +78,44 @@ export default function ReportHero({ totalHours, mood, dayProgress }) {
 
       <ul className="mt-5 grid grid-cols-5 gap-2" aria-label="Workweek days">
         {WORKWEEK.map((d, i) => {
-          const selected = i === todayIdx;
+          const today = isToday(i);
+          const done = !today && isCompleted(i);
           return (
             <li
               key={d}
-              aria-current={selected ? "date" : undefined}
+              aria-current={today ? "date" : undefined}
               className={cn(
                 "flex h-12 items-center justify-center gap-1.5 rounded-2xl border text-sm transition-colors sm:gap-2 sm:text-[15px]",
-                selected
+                today
                   ? "border-[#0a84ff]/70 bg-[#0a84ff]/15 font-semibold text-white shadow-[0_0_16px_rgb(10_132_255/0.35)]"
-                  : "border-white/10 bg-white/[0.04] font-medium text-white/60"
+                  : done
+                    ? "border-white/10 bg-white/[0.04] font-medium text-white/45"
+                    : "border-white/10 bg-white/[0.04] font-medium text-white/60"
               )}
             >
-              {selected ? (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0a84ff]">
-                  <Check className="h-3.5 w-3.5 text-white" strokeWidth={3.5} />
+              {today || done ? (
+                <span
+                  className={cn(
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
+                    today ? "bg-[#0a84ff]" : "bg-white/25"
+                  )}
+                >
+                  <Check
+                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#131318]/70")}
+                    strokeWidth={3.5}
+                  />
                 </span>
               ) : (
                 <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />
               )}
-              <span className="truncate">{d}</span>
+              <span className="truncate">
+                {d}
+                <span className="sr-only">{today ? ", today" : done ? ", completed" : ""}</span>
+              </span>
             </li>
           );
         })}
       </ul>
-
-      <p className="mt-4 text-[13px] font-medium text-white/60" aria-live="polite">
-        {mood}
-      </p>
-      <div className="mt-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="sr-only">Workday progress</span>
-          <span className="text-xs tabular-nums text-white/50">
-            {formatNumberClean(Math.min(totalHours, 8))}/8h
-          </span>
-        </div>
-        <div
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"
-          role="progressbar"
-          aria-valuenow={Math.round(dayProgress * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Workday progress toward 8 hours"
-        >
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-[width] duration-500 ease-out"
-            style={{ width: `${dayProgress * 100}%` }}
-          />
-        </div>
-      </div>
     </section>
   );
 }
