@@ -14,5 +14,11 @@
     width: 190%;
     max-width: none;
     margin-left: -45%;
+    /* Trim the emptiest top slice of sky; the site footer pulls its
+       bottom up by the same amount so only sky is cropped. */
+    transform: translateY(-6vw);
+  }
+  .nm-site-footer {
+    margin-bottom: -6vw;
   }
 }

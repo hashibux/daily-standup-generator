@@ -231,7 +231,10 @@ export default function NightMarketFooter() {
       const style = Math.random();
       const n = Math.floor(rnd(110, 170));
       const col2 = Math.random() < 0.3 ? pick() : null;
-      const speed = sc * (style < 0.33 ? 150 : style < 0.66 ? 210 : 110);
+      // Slightly larger shells on phones so the tighter sky still
+      // reads full during the barrage.
+      const boost = small ? 1.25 : 1;
+      const speed = sc * (style < 0.33 ? 150 : style < 0.66 ? 210 : 110) * boost;
       const willow = style > 0.66;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -241,7 +244,7 @@ export default function NightMarketFooter() {
           vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
           life: 0, max: willow ? rnd(2.2, 3.0) : rnd(1.5, 2.2),
           col: col2 && i % 2 ? col2 : col,
-          size: rnd(2.4, 3.8) * sc,
+          size: rnd(2.4, 3.8) * sc * (small ? 1.15 : 1),
           drag: willow ? 0.55 : 0.35,
           gw: willow ? 0.35 : 1,
         });
@@ -360,7 +363,7 @@ export default function NightMarketFooter() {
   }, []);
 
   return (
-    <footer className="relative mt-10 w-full overflow-hidden" aria-hidden="true">
+    <footer className="nm-site-footer relative mt-10 w-full overflow-hidden" aria-hidden="true">
       <div className="relative">
         <div ref={ref} className="nm-footer" />
         {/* Soft blend into the app background so the band has no hard edge */}
