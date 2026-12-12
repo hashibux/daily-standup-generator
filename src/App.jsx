@@ -226,6 +226,8 @@ export default function App() {
       setToast({ title: pick });
       // Finish-line moment: full confetti volley. Never blocks the copy.
       fireCelebration();
+      // Footer show: 5 seconds of mass fireworks over the night market.
+      window.dispatchEvent(new Event("nm-celebrate"));
       setTimeout(() => setCopied(false), 2000);
     } else {
       setToast({ title: "Copy failed — select the preview manually" });

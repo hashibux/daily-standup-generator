@@ -2,9 +2,10 @@ import "./NightMarketFooter.css";
 import streetscape from "../assets/night-market-streetscape.jpg";
 
 // ── NightMarketFooter ───────────────────────────────────────────────
-// Animated night-market streetscape: storefront lights flicker and
-// fireworks rise from behind the skyline. Canvas-based, pauses when
-// off-screen, still frame for prefers-reduced-motion.
+// Animated night-market streetscape: storefront lights always flicker,
+// and a 5-second firework barrage fires when the Copy button dispatches
+// `nm-celebrate` on window. Canvas-based, pauses when off-screen,
+// still frame for prefers-reduced-motion.
 const BASE_W = 2048;
 const WARM = [255, 196, 96];
 const LAMP = [255, 160, 60];
@@ -102,9 +103,16 @@ export default function NightMarketFooter() {
     const rockets = [];
     const sparks = [];
     const small = el.clientWidth < 640;
-    const launchRate = small ? 0.6 : 1.0;
-    const maxRockets = small ? 3 : 6;
+    // No ambient fireworks: the sky stays quiet until Copy is pressed,
+    // then the footer fires a 5-second barrage (see the nm-celebrate
+    // listener below). Lighter load on phones during the barrage.
+    const barrageRate = small ? 7 : 10;
+    const barrageMax = small ? 8 : 14;
     const gravity = 260;
+    // Wall-clock end of the current barrage (seconds, performance.now
+    // based so a paused/off-screen footer still plays the remainder
+    // when it scrolls back into view).
+    let celebrateUntil = -Infinity;
 
     const fw = document.createElement("canvas");
     fw.className = "nm-fw";
@@ -234,11 +242,11 @@ export default function NightMarketFooter() {
       }
     };
 
-    const animateFireworks = (dt) => {
+    const animateFireworks = (dt, celebrating) => {
       const s = state, sc = s.sc, g = gravity * sc;
       fctx.globalCompositeOperation = "source-over";
       fctx.clearRect(0, 0, s.nw, s.nh);
-      if (rockets.length < maxRockets && Math.random() < launchRate * dt) launch();
+      if (celebrating && rockets.length < barrageMax && Math.random() < barrageRate * dt) launch();
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.vy += g * dt;
@@ -279,7 +287,7 @@ export default function NightMarketFooter() {
       last = now;
       state.t += dt;
       animateLights(dt);
-      animateFireworks(dt);
+      animateFireworks(dt, now / 1000 < celebrateUntil);
       if (visible) raf = requestAnimationFrame(frame);
     };
 
@@ -327,11 +335,19 @@ export default function NightMarketFooter() {
     });
     io.observe(el);
 
+    // Copy button fires this: 5 seconds of mass fireworks.
+    const onCelebrate = () => {
+      celebrateUntil = performance.now() / 1000 + 5;
+      start();
+    };
+    window.addEventListener("nm-celebrate", onCelebrate);
+
     return () => {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
       ro?.disconnect();
       io?.disconnect();
+      window.removeEventListener("nm-celebrate", onCelebrate);
       fw.remove();
       cv.remove();
     };
