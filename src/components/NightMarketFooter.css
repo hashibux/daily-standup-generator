@@ -4,3 +4,15 @@
 .nm-footer .nm-fw { z-index: 1; }   /* fireworks: behind the city */
 .nm-footer .nm-img { z-index: 2; }  /* city with keyed sky and flickering lights */
 .nm-footer.nm-fallback .nm-fw { z-index: 3; mix-blend-mode: screen; } /* tainted-canvas fallback */
+
+/* Phones: cinematic crop — zoom into the centre of the scene so the
+   band gets real height (shops and fireworks read clearly) instead
+   of a thin panorama sliver. The canvas sizes from the element width,
+   so drawing coordinates stay correct; the sides simply crop. */
+@media (max-width: 640px) {
+  .nm-footer {
+    width: 190%;
+    max-width: none;
+    margin-left: -45%;
+  }
+}

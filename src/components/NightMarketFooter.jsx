@@ -103,10 +103,12 @@ export default function NightMarketFooter() {
     let destroyed = false;
     const rockets = [];
     const sparks = [];
-    const small = el.clientWidth < 640;
     // No ambient fireworks: the sky stays quiet until Copy is pressed,
     // then the footer fires a 5-second barrage (see the nm-celebrate
-    // listener below). Lighter load on phones during the barrage.
+    // listener below). Screen width (not element width — the mobile
+    // cinematic crop makes the element wider than the viewport) picks
+    // the lighter phone tuning.
+    const small = window.innerWidth < 640;
     const barrageRate = small ? 7 : 10;
     const barrageMax = small ? 8 : 14;
     const gravity = 260;
