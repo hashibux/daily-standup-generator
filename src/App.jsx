@@ -267,7 +267,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
         {/* Form column */}
         <section className="min-w-0 space-y-5 lg:col-span-7">
           <ReportHero totalHours={totalHours} />
