@@ -70,13 +70,13 @@ export default function CreatorFooterV2({ notify }) {
       <div className="relative overflow-hidden rounded-[28px] border border-black/[0.06] bg-card px-5 py-8 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:px-10 sm:py-12 dark:border-white/10">
         <div className="relative grid grid-cols-1 items-center gap-8 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:gap-10">
           {/* Photo card */}
-          <div className="mx-auto w-full max-w-[280px] sm:max-w-[320px]">
-            <div
-              className={cn(
-                "rotate-[-4deg] rounded-[26px] bg-white p-3 pb-4 shadow-[0_20px_60px_rgb(0_0_0/0.18)] transition-all duration-500 ease-out",
-                mounted ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-              )}
-            >
+          <div
+            className={cn(
+              "mx-auto w-full max-w-[210px] transition-all duration-500 ease-out sm:max-w-[230px]",
+              mounted ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+            )}
+          >
+            <div className="animate-photo-bounce rounded-[26px] bg-white p-3 pb-4 shadow-[0_20px_60px_rgb(0_0_0/0.18)]">
               <div className="relative overflow-hidden rounded-[18px] bg-[#1d1d1f]">
                 {photoOk ? (
                   <img
@@ -95,23 +95,23 @@ export default function CreatorFooterV2({ notify }) {
                   {CREATOR.name}
                 </p>
               </div>
-              <div className="flex items-center gap-2.5 px-1.5 pt-3">
+              <div className="flex items-center gap-2 px-1.5 pt-3">
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0071e3] to-[#25d366] text-[13px] font-bold text-white"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0071e3] to-[#25d366] text-[12px] font-bold text-white"
                   aria-hidden="true"
                 >
                   {CREATOR.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block truncate text-[13px] font-semibold text-[#1d1d1f]">
+                  <span className="block truncate text-xs font-semibold text-[#1d1d1f]">
                     {CREATOR.handle}
                   </span>
-                  <span className="block text-xs text-black/50">LinkedIn</span>
+                  <span className="block text-[11px] text-black/50">LinkedIn</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => openOrSoon("connect", "Connect link")}
-                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#1d1d1f] px-4 text-[13px] font-semibold text-white transition-transform hover:scale-105 active:scale-95"
+                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#1d1d1f] px-3 text-xs font-semibold text-white transition-transform hover:scale-105 active:scale-95"
                 >
                   <Plus className="h-4 w-4" />
                   Connect
