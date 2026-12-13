@@ -1,12 +1,23 @@
 // ── fireworks-sound ───────────────────────────────────────────────────
-// Realistic *distant* firework SFX for the footer barrage only (Copy button
-// stays silent). All synthesized with Web Audio — zero assets, zero delay.
-// Distant character comes from three things:
-//   1. soft attack + lowpassed body (air absorbs the highs),
-//   2. a generated valley/city reverb (convolver) for the wide tail,
-//   3. a lowpassed feedback echo for the slapback repeats.
+// Sampled firework SFX for the footer barrage only (Copy button stays
+// silent). Real recordings, preloaded + decoded once, then played through
+// a shared city-space bus (generated reverb + slapback echo) with random
+// pitch/pan/gain per hit so the 5s barrage never sounds looped.
+//
+// Sources (see README for full attribution):
+// - boom-distant-a: "Large firework, distant boom, long echo" by
+//   Dan_AudioFile, Freesound (CC-BY 4.0)
+// - boom-distant-b / whistle-whoosh / crackle-fizz: Sonilo (free, no credit)
+// If a sample hasn't loaded yet (slow network), a quiet synth fallback
+// covers the hit so the celebration never goes silent.
+//
 // Mobile: Copy press calls ensureUnlock() (iOS gesture requirement).
 // Web Audio ignores the hardware mute switch, so the header toggle persists.
+
+import boomAUrl from "../assets/sfx/boom-distant-a.mp3";
+import boomBUrl from "../assets/sfx/boom-distant-b.mp3";
+import whistleUrl from "../assets/sfx/whistle-whoosh.mp3";
+import crackleUrl from "../assets/sfx/crackle-fizz.mp3";
 
 const STORE_KEY = "fw-sound-muted";
 
@@ -15,8 +26,10 @@ let master = null;
 let verb = null;
 let verbGain = null;
 let echoIn = null;
-let noiseBuf = null;
+let synthNoise = null;
 let muted = false;
+const bufs = { boomA: null, boomB: null, whistle: null, crackle: null };
+let preloading = false;
 
 try {
   muted = localStorage.getItem(STORE_KEY) === "1";
@@ -72,11 +85,10 @@ function getContext() {
   master.connect(comp);
   comp.connect(ctx.destination);
 
-  // — Shared space: reverb + echo buses —
   verb = ctx.createConvolver();
   verb.buffer = makeImpulse(ctx);
   verbGain = ctx.createGain();
-  verbGain.gain.value = 0.55;
+  verbGain.gain.value = 0.5;
   verb.connect(verbGain);
   verbGain.connect(master);
 
@@ -91,7 +103,7 @@ function getContext() {
   fbLp.type = "lowpass";
   fbLp.frequency.value = 850;
   const echoOut = ctx.createGain();
-  echoOut.gain.value = 0.5;
+  echoOut.gain.value = 0.45;
   echoIn.connect(delay);
   delay.connect(fbLp);
   fbLp.connect(fb);
@@ -100,10 +112,41 @@ function getContext() {
   echoOut.connect(master);
   echoOut.connect(verb);
 
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
+  synthNoise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = synthNoise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return ctx;
+}
+
+/** Start fetching + decoding samples. Safe to call repeatedly. */
+export function preloadSfx() {
+  try {
+    const c = getContext();
+    if (!c || preloading) return;
+    preloading = true;
+    const jobs = [
+      ["boomA", boomAUrl],
+      ["boomB", boomBUrl],
+      ["whistle", whistleUrl],
+      ["crackle", crackleUrl],
+    ];
+    jobs.forEach(([key, url]) => {
+      fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`sfx ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((ab) => c.decodeAudioData(ab))
+        .then((buf) => {
+          bufs[key] = buf;
+        })
+        .catch(() => {
+          /* keep synth fallback for this slot */
+        });
+    });
+  } catch {
+    /* no audio — visuals still celebrate */
+  }
 }
 
 /** Call from the Copy press gesture so mobile unlocks audio. */
@@ -111,6 +154,7 @@ export function ensureUnlock() {
   try {
     const c = getContext();
     if (!c) return;
+    preloadSfx();
     if (c.state === "suspended") void c.resume();
   } catch {
     /* no audio — visuals still celebrate */
@@ -134,8 +178,8 @@ function panNode(pan) {
   return p;
 }
 
-// Connect a voice to dry + reverb + echo with per-voice sends.
-function busOut(pan, wet = 0.7, echo = 0.6) {
+// One voice into dry + reverb + echo.
+function busOut(pan, wet = 0.5, echo = 0.4) {
   const p = panNode(pan);
   const dry = ctx.createGain();
   dry.gain.value = 1;
@@ -154,7 +198,57 @@ function busOut(pan, wet = 0.7, echo = 0.6) {
   return dry;
 }
 
-/** Distant rising whistle — thin, breathy, melts into the reverb. */
+/** Play a decoded sample with per-hit variation. Returns true if played. */
+function playSample(buf, { pan = 0, gain = 0.5, rate = 1, at = 0, wet = 0.5, echo = 0.4, lowpass = 0 } = {}) {
+  if (!buf) return false;
+  const c = ctx;
+  const t = c.currentTime + at;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  const dest = busOut(pan, wet, echo);
+  let head = src;
+  if (lowpass > 0) {
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = lowpass;
+    src.connect(lp);
+    head = lp;
+  }
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + 0.02);
+  // Let the recording's own tail ring; gentle fade at the very end.
+  const stopAt = t + buf.duration / rate + 0.1;
+  g.gain.setValueAtTime(Math.max(0.001, gain), stopAt - 0.15);
+  g.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+  head.connect(g);
+  g.connect(dest);
+  src.start(t);
+  src.stop(stopAt + 0.05);
+  return true;
+}
+
+// — Quiet synth fallback (only used before samples finish loading) —
+function synthBurst(scale, pan) {
+  const c = ctx;
+  const t = c.currentTime;
+  const dest = busOut(pan, 0.7, 0.5);
+  const osc = c.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(rand(48, 58), t);
+  osc.frequency.exponentialRampToValueAtTime(28, t + 1.0);
+  const og = c.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(0.4 * scale, t + 0.08);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+  osc.connect(og);
+  og.connect(dest);
+  osc.start(t);
+  osc.stop(t + 1.5);
+}
+
+/** Distant rising whistle on every rocket launch. */
 export function playLaunch({ pan = 0 } = {}) {
   if (muted || document.hidden) return;
   try {
@@ -163,48 +257,25 @@ export function playLaunch({ pan = 0 } = {}) {
       ensureUnlock();
       return;
     }
-    const t = c.currentTime;
-    const dur = rand(0.7, 1.1);
-    const dest = busOut(pan, 0.8, 0.35);
-
-    // Breathiness: looped noise through a tight sweeping bandpass.
-    const src = c.createBufferSource();
-    src.buffer = noiseBuf;
-    src.loop = true;
-    src.playbackRate.value = rand(0.6, 0.9);
-    const bp = c.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.Q.value = rand(9, 13);
-    bp.frequency.setValueAtTime(rand(600, 900), t);
-    bp.frequency.exponentialRampToValueAtTime(rand(2200, 2900), t + dur);
-    // Whistle wobble: slow tremolo so it feels airborne, not synthy.
-    const trem = c.createOscillator();
-    trem.frequency.value = rand(18, 30);
-    const tremG = c.createGain();
-    tremG.gain.value = 0.35;
-    const tremAmt = c.createGain();
-    tremAmt.gain.value = 1;
-    trem.connect(tremG);
-    tremG.connect(bp.frequency);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.055, t + dur * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(dest);
-    src.start(t, rand(0, 0.5));
-    src.stop(t + dur + 0.05);
-    trem.start(t);
-    trem.stop(t + dur + 0.05);
+    // Thin them out: most launches stay silent, the few that sound are
+    // quiet and vary randomly — a whistle on every rocket gets tiring.
+    if (Math.random() < 0.62) return;
+    const ok = playSample(bufs.whistle, {
+      pan,
+      gain: rand(0.03, 0.08),
+      rate: rand(0.94, 1.1),
+      wet: 0.6,
+      echo: 0.3,
+    });
+    if (!ok) preloadSfx();
   } catch {
     /* ignore — never break the celebration */
   }
 }
 
 /**
- * Distant burst with echoes.
- * distance 0..1 (1 = farthest): dulls the attack, lifts the reverb send.
+ * Distant burst with echoes. Picks one of two boom takes per hit so the
+ * barrage doesn't loop, then scatters the crackle behind it.
  */
 export function playBurst({ pan = 0, intensity = 1, distance = 0.75 } = {}) {
   if (muted || document.hidden) return;
@@ -216,83 +287,30 @@ export function playBurst({ pan = 0, intensity = 1, distance = 0.75 } = {}) {
     }
     const far = Math.max(0, Math.min(1, distance));
     const scale = burstGainScale() * Math.max(0.6, Math.min(1.35, intensity));
-    const t = c.currentTime + 0.01;
-    const dest = busOut(pan, 0.55 + far * 0.5, 0.5 + far * 0.35);
-
-    // — Sub body: slow 52→27Hz bloom, soft attack = distance —
-    const osc = c.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(rand(48, 58), t);
-    osc.frequency.exponentialRampToValueAtTime(rand(26, 30), t + rand(0.9, 1.2));
-    const og = c.createGain();
-    og.gain.setValueAtTime(0.0001, t);
-    // Far booms swell in instead of punching.
-    og.gain.exponentialRampToValueAtTime(0.55 * scale, t + rand(0.05, 0.1));
-    og.gain.exponentialRampToValueAtTime(0.0001, t + rand(1.2, 1.7));
-    osc.connect(og);
-    og.connect(dest);
-    osc.start(t);
-    osc.stop(t + 1.8);
-
-    // — Air bloom: lowpassed noise that opens then dulls out —
-    const th = c.createBufferSource();
-    th.buffer = noiseBuf;
-    th.loop = true;
-    th.playbackRate.value = rand(0.4, 0.6);
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    const openFreq = rand(420, 620) * (1 - far * 0.35);
-    lp.frequency.setValueAtTime(openFreq, t);
-    lp.frequency.exponentialRampToValueAtTime(110, t + rand(0.7, 1.0));
-    const tg = c.createGain();
-    tg.gain.setValueAtTime(0.0001, t);
-    tg.gain.exponentialRampToValueAtTime(0.34 * scale, t + rand(0.06, 0.12));
-    tg.gain.exponentialRampToValueAtTime(0.0001, t + rand(1.0, 1.4));
-    th.connect(lp);
-    lp.connect(tg);
-    tg.connect(dest);
-    th.start(t, rand(0, 0.6));
-    th.stop(t + 1.6);
-
-    // — Muted initial crack (distant shells don't snap, they thud) —
-    const cr = c.createBufferSource();
-    cr.buffer = noiseBuf;
-    cr.playbackRate.value = rand(0.9, 1.3);
-    const cbp = c.createBiquadFilter();
-    cbp.type = "bandpass";
-    cbp.frequency.value = rand(700, 1000);
-    cbp.Q.value = 1.2;
-    const cg0 = c.createGain();
-    cg0.gain.setValueAtTime(0.0001, t);
-    cg0.gain.exponentialRampToValueAtTime(0.12 * scale, t + 0.02);
-    cg0.gain.exponentialRampToValueAtTime(0.0001, t + rand(0.1, 0.16));
-    cr.connect(cbp);
-    cbp.connect(cg0);
-    cg0.connect(dest);
-    cr.start(t, rand(0, 0.5));
-    cr.stop(t + 0.3);
-
-    // — Lingering crackle wash: faint, dull, mostly heard via echoes —
-    const crackles = 9 + Math.floor(Math.random() * 6);
-    for (let i = 0; i < crackles; i++) {
-      const dt = rand(0.18, 1.5);
-      const cd = rand(0.02, 0.05);
-      const cs = c.createBufferSource();
-      cs.buffer = noiseBuf;
-      cs.playbackRate.value = rand(0.8, 1.4);
-      const lp2 = c.createBiquadFilter();
-      lp2.type = "lowpass";
-      lp2.frequency.value = rand(1400, 2800) * (1 - far * 0.3);
-      const cg = c.createGain();
-      cg.gain.setValueAtTime(0.0001, t + dt);
-      cg.gain.exponentialRampToValueAtTime(rand(0.02, 0.06) * scale, t + dt + 0.01);
-      cg.gain.exponentialRampToValueAtTime(0.0001, t + dt + cd);
-      cs.connect(lp2);
-      lp2.connect(cg);
-      cg.connect(dest);
-      cs.start(t + dt, rand(0, 0.8));
-      cs.stop(t + dt + cd + 0.05);
+    const boom = Math.random() < 0.65 ? bufs.boomA : bufs.boomB;
+    const played = playSample(boom, {
+      pan,
+      gain: 0.55 * scale,
+      rate: rand(0.92, 1.08),
+      wet: 0.3 + far * 0.3,
+      echo: 0.28 + far * 0.3,
+      lowpass: 5200 - far * 3400,
+    });
+    if (!played) {
+      synthBurst(scale, pan);
+      preloadSfx();
+      return;
     }
+    // Crackle wash behind the boom — quiet, slightly delayed, dull.
+    playSample(bufs.crackle, {
+      pan: pan * 0.7 + rand(-0.15, 0.15),
+      gain: rand(0.06, 0.12) * scale,
+      rate: rand(0.9, 1.25),
+      at: rand(0.15, 0.55),
+      wet: 0.5,
+      echo: 0.45,
+      lowpass: 3800 - far * 1600,
+    });
   } catch {
     /* ignore — never break the celebration */
   }

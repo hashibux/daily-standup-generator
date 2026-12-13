@@ -22,7 +22,7 @@ import { ConfettiButton } from "./components/ui/xevrion-confetti-button";
 import NightMarketFooter from "./components/NightMarketFooter";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
-import { ensureUnlock, isMuted, setMuted } from "./lib/fireworks-sound";
+import { ensureUnlock, isMuted, setMuted, preloadSfx } from "./lib/fireworks-sound";
 
 const STATUS_PRESETS = [
   { label: "🟢 Ready", value: "🟢 Ready" },
@@ -164,6 +164,11 @@ export default function App() {
   // Footer firework sound: default ON, persisted. The module holds the
   // truth so the footer canvas can read it without prop drilling.
   const [soundOn, setSoundOn] = useState(() => !isMuted());
+
+  // Pre-decode firework samples on load so the first barrage hits in sync.
+  useEffect(() => {
+    preloadSfx();
+  }, []);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);

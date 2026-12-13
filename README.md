@@ -35,3 +35,10 @@ npm run build   # outputs dist/
 ```
 
 Deploys to GitHub Pages from the `docs/` folder (rebuild with `npm run build`, then copy `dist/*` → `docs/`).
+
+## Sound credits
+
+Footer firework SFX (local files in `src/assets/sfx/`):
+
+- Boom take A — “Large firework, distant boom, long echo .stereo.wav” by Dan_AudioFile, via Freesound, licensed CC-BY 4.0 (https://freesound.org/people/Dan_AudioFile/sounds/616284/)
+- Boom take B, whistle whoosh, crackle fizz — Sonilo royalty-free SFX (https://sonilo.com/), no attribution required
