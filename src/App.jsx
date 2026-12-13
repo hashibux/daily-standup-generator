@@ -8,6 +8,7 @@ import {
   Link2,
   Volume2,
   VolumeX,
+  ListTodo,
 } from "lucide-react";
 import { cn } from "./lib/utils";
 import { Button } from "./components/ui/button";
@@ -25,16 +26,42 @@ import ReportHero from "./components/ReportHero";
 import { ensureUnlock, isMuted, setMuted, preloadSfx } from "./lib/fireworks-sound";
 
 const STATUS_PRESETS = [
-  { label: "🟢 Ready", value: "🟢 Ready" },
-  { label: "🟡 In Progress", value: "🟡 In Progress" },
-  { label: "🔴 Blocked / Needs Review", value: "🔴 Blocked or Needs Review" },
+  { label: "🟢 Ready", value: "🟢 Ready", tone: "ready" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🟡 In Progress", value: "🟡 In Progress", tone: "progress" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🔴 Blocked / Needs Review", value: "🔴 Blocked or Needs Review", tone: "blocked" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
 ];
 
+// Status hues are data, not decoration: the number badge and the preset
+// dot borrow the hue of the task's current status (green/amber/red), so
+// tasks tell apart at a glance by meaning, not by rainbow.
+const STATUS_TONES = {
+  ready: { text: "#30d158" },
+  progress: { text: "#ff9f0a" },
+  blocked: { text: "#ff453a" },
+};
+
+function statusTone(status) {
+  const s = (status || "").toLowerCase();
+  if (/blocked|needs review/.test(s)) return STATUS_TONES.blocked;
+  if (/ready/.test(s)) return STATUS_TONES.ready;
+  if (/progress/.test(s)) return STATUS_TONES.progress;
+  return null;
+}
+
+function badgeStyle(status) {
+  const tone = statusTone(status);
+  return tone
+    ? { backgroundColor: `${tone.text}26`, color: tone.text }
+    : { backgroundColor: "rgb(255 255 255 / 0.1)", color: "var(--color-foreground)" };
+}
+
+const STATUS_PLACEHOLDER = "🔴 Blocked or Needs Review"; // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+
 const CELEBRATION_TOASTS = [
-  "Copied — now go touch grass 🌿",
-  "Report sent. Brain officially logged off 🧠💤",
-  "Pixels pushed. You did good ✨",
-  "Done for today — rest those eyes 👀💤",
+  "Copied — now go touch grass",
+  "Report sent. Brain officially logged off",
+  "Pixels pushed. You did good",
+  "Done for today — rest those eyes",
 ];
 
 function prefersReducedMotion() {
@@ -89,7 +116,7 @@ function createEmptyProject() {
     id: `proj_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     name: "",
     hours: "",
-    status: "🟡 In Progress",
+    status: "🟡 In Progress", // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
     remaining: "",
     dependency: "",
     link: "",
@@ -157,7 +184,7 @@ function buildMessage(projects) {
 }
 
 const fieldInput =
-  "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
+  "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors placeholder:text-black/30 hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:placeholder:text-white/30 dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
 
 export default function App() {
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
@@ -172,6 +199,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const pendingScrollRef = useRef(null);
 
   useEffect(() => {
@@ -186,6 +214,20 @@ export default function App() {
     update();
     const id = setInterval(update, 30000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setScrolled(window.scrollY > 8));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -288,22 +330,31 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Frosted bar from the header design */}
-      <header className="sticky top-0 z-30 h-16 border-b border-white/10 bg-black/70 backdrop-blur-xl">
+      {/* Frosted bar that materializes on scroll (apple-design §12):
+          invisible against the page ground at rest, translucent material
+          with a bright edge once content slides underneath. */}
+      <header
+        className={cn(
+          "site-header sticky top-0 z-30 h-14 sm:h-16",
+          scrolled
+            ? "is-scrolled border-b border-white/[0.08] bg-black/70 shadow-[0_8px_24px_rgb(0_0_0/0.35)] backdrop-blur-xl backdrop-saturate-150"
+            : "border-b border-transparent bg-transparent"
+        )}
+      >
         <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <BrandMark />
             <div className="min-w-0">
-              <h1 className="truncate text-[15px] font-semibold tracking-tight text-[#F5F5F7] sm:text-[17px]">
+              <h1 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground sm:text-[17px]">
                 Musemind x GP Day End Report
               </h1>
-              <p className="truncate text-xs text-[#98989D] sm:text-[13px]">
+              <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
                 Build your report. Share to WhatsApp.
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-[#98989D] sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[#00C950]" />
               Live
             </span>
@@ -320,7 +371,7 @@ export default function App() {
               aria-pressed={soundOn}
               aria-label={soundOn ? "Mute fireworks sound" : "Unmute fireworks sound"}
               title={soundOn ? "Mute fireworks sound" : "Unmute fireworks sound"}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F5F5F7] transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-foreground transition-[background-color,transform] duration-100 hover:bg-white/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               {soundOn ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
             </button>
@@ -333,10 +384,27 @@ export default function App() {
         <section className="min-w-0 space-y-5 lg:col-span-7">
           <ReportHero totalHours={totalHours} />
 
-          {/* Section heading */}
-          <div className="px-1">
-            <h2 className="text-xl font-semibold tracking-tight">Tasks</h2>
-            <p className="text-[13px] text-muted-foreground">One card per task — hours, status and link.</p>
+          {/* Section header: a sticky zone break between the summary hero
+              and the task list. Count + total read from the same source as
+              the hero and preview, so the three can never disagree. */}
+          <div className="sticky top-14 z-20 border-b border-white/[0.06] bg-background px-1 py-3 sm:top-16">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.06]">
+                  <ListTodo className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </span>
+                <h2 className="text-[17px] font-semibold tracking-tight">Tasks</h2>
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[11px] font-semibold tabular-nums text-primary"
+                >
+                  {projects.length}
+                </span>
+              </div>
+              <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                {projects.length === 1 ? "1 task" : `${projects.length} tasks`} · {formatDuration(totalHours)}
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -344,11 +412,14 @@ export default function App() {
               <Card
                 key={project.id}
                 id={`task-card-${project.id}`}
-                className="task-card animate-card-in rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10"
+                className="task-card animate-card-in rounded-[20px] border-white/[0.06]"
               >
                 <CardHeader className="flex-row items-center justify-between space-y-0 p-5 pb-0">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/[0.05] text-xs font-semibold tabular-nums dark:bg-white/10">
+                    <span
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                      style={badgeStyle(project.status)}
+                    >
                       {idx + 1}
                     </span>
                     <CardTitle className="text-[15px] font-semibold tracking-tight">
@@ -392,24 +463,24 @@ export default function App() {
                     </Label>
                     <Input
                       id={`status-${project.id}`}
-                      placeholder="🔴 Blocked or Needs Review"
+                      placeholder={STATUS_PLACEHOLDER}
                       value={project.status}
                       onChange={(e) => updateProject(project.id, "status", e.target.value)}
                       className={fieldInput}
                     />
                     <div className="flex flex-wrap gap-2 pt-1.5" role="group" aria-label="Status presets">
                       {STATUS_PRESETS.map((preset) => {
-                        const active = project.status.trim() === preset.value.trim();
+                        const active = project.status.trim() === preset.value;
                         return (
                           <button
                             key={preset.label}
                             type="button"
                             onClick={() => updateProject(project.id, "status", preset.value)}
                             className={cn(
-                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-95",
+                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors active:scale-95",
                               active
                                 ? "animate-pill-pop bg-primary text-primary-foreground"
-                                : "bg-black/[0.04] text-foreground hover:bg-black/[0.07] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+                                : "bg-white/[0.07] text-foreground hover:bg-white/[0.12]"
                             )}
                           >
                             {preset.label}
@@ -459,7 +530,7 @@ export default function App() {
                       placeholder="figma.com/design/…"
                       value={project.link}
                       onChange={(e) => updateProject(project.id, "link", e.target.value)}
-                      className={cn(fieldInput, "font-mono")}
+                      className={cn(fieldInput)}
                     />
                   </div>
                 </CardContent>
@@ -481,9 +552,9 @@ export default function App() {
 
         {/* Preview column */}
         <aside className="min-w-0 space-y-4 lg:col-span-5 lg:sticky lg:top-[68px]">
-          <Card className="overflow-hidden rounded-[20px] border-black/[0.06] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-white/10">
+          <Card className="overflow-hidden rounded-[20px] border-white/[0.06]">
             {/* macOS window dots */}
-            <div className="flex items-center gap-2 border-b border-black/[0.06] px-5 py-3.5 dark:border-white/10">
+            <div className="flex items-center gap-2 border-b border-white/[0.06] px-5 py-3.5">
               <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
               <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
               <span className="h-3 w-3 rounded-full bg-[#28c840]" />
@@ -491,7 +562,7 @@ export default function App() {
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">{message.length}</span>
             </div>
 
-            <div className={cn("px-4 py-4 sm:px-5", "bg-[#051a2f]")}>
+            <div className={cn("px-4 py-4 sm:px-5", "bg-[#0b141a]")}>
               <div
                 key={bubblePopKey}
                 className={cn(
@@ -562,7 +633,7 @@ export default function App() {
           role="status"
           aria-live="polite"
         >
-          <div className="flex items-center justify-center gap-2 rounded-full bg-foreground/90 px-5 py-3 text-center text-sm font-medium text-background shadow-lg backdrop-blur-xl">
+          <div className="flex items-center justify-center gap-2 rounded-full bg-foreground/90 px-5 py-3 text-center text-sm font-medium text-background shadow-lg">
             <Check className="h-4 w-4 shrink-0" />
             <span className="truncate">{toast.title}</span>
           </div>

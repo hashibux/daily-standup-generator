@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { CalendarDays, Check } from "lucide-react";
 import { cn } from "../lib/utils";
 
 // ── ReportHero: "Today's report" top card ───────────────────────────
-// Always-dark hero (matches the reference in both app themes):
-// calendar tile + title, big Dhaka date, weekday pill, hours panel,
-// Sun–Thu workweek chips with today highlighted, then the mood line
-// and 8h progress bar.
+// The header card: blue-glow gradient so it reads as the summary above
+// the flat task cards, echoing the night-sky fireworks show.
 
 const WORKWEEK = ["Sun", "Mon", "Tue", "Wed", "Thu"];
 
@@ -97,28 +95,47 @@ export default function ReportHero({ totalHours }) {
   return (
     <section
       aria-label="Today's report"
-      className="rounded-[24px] border border-white/[0.07] bg-[#041f3a] p-5 text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] sm:p-6"
+      className="overflow-hidden rounded-[24px] bg-[#0a1e40] text-white"
     >
+      {/* Card header row, dashboard style: icon tile + title + live day pill */}
+      <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-5 py-3.5 sm:px-6">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.06]">
+          <CalendarDays className="h-4 w-4 text-white/70" aria-hidden="true" />
+        </span>
+        <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Today&rsquo;s report</h2>
+        <span className="ml-1 hidden text-[13px] text-white/40 sm:inline">Dhaka &middot; Sun&ndash;Thu workweek</span>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs font-medium text-white/70">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" aria-hidden="true" />
+          {weekdayLong}
+        </span>
+      </div>
+
+      <div className="p-5 sm:p-6 sm:pb-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[28px] font-bold leading-none tracking-tight tabular-nums min-[400px]:text-[32px] sm:text-[44px]">
             {day} {month} {year}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-            <span className="rounded-full bg-[#1f8bff] px-3.5 py-1.5 text-xs font-bold tracking-[0.16em]">
-              {weekdayLong.toUpperCase()}
-            </span>
-            <span className="text-sm text-white/55">· Workweek: Sunday – Thursday</span>
-          </div>
+          <p className="mt-2.5 text-sm text-white/55">Log today&rsquo;s tasks below. The total updates live.</p>
         </div>
 
         <div className="hidden w-px shrink-0 bg-white/10 sm:block" aria-hidden="true" />
 
-        <div className="flex w-full flex-row items-center justify-between rounded-2xl bg-white/[0.06] px-5 py-2.5 sm:w-[124px] sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:py-3">
-          <span className="text-[32px] font-bold leading-none tabular-nums sm:text-5xl">
+        <div
+          className="dot-grid relative flex w-full flex-row items-center justify-between overflow-hidden rounded-2xl bg-white/[0.06] px-5 py-2.5 sm:w-[124px] sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:py-3"
+          title={`${formatNumberClean(totalHours)}h of an 8h day`}
+        >
+          {/* Day-progress fill: green bar behind the number, full at 8h.
+              Driven by the tweened value so bar and number sweep together. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 bg-[#30d158]/25 transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${Math.min(100, (animatedTotal / 8) * 100)}%` }}
+          />
+          <span className="relative text-[32px] font-bold leading-none tabular-nums sm:text-5xl">
             {formatFluid(animatedTotal, totalHours)}
           </span>
-          <span className="text-xs text-white/50 sm:text-sm">{totalHours === 1 ? "hour" : "hours"}</span>
+          <span className="relative text-xs text-white/50 sm:text-sm">{totalHours === 1 ? "hour" : "hours"}</span>
         </div>
       </div>
 
@@ -133,7 +150,7 @@ export default function ReportHero({ totalHours }) {
               className={cn(
                 "flex h-14 flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] transition-colors sm:h-12 sm:flex-row sm:gap-2 sm:text-[15px]",
                 today
-                  ? "border-[#1f8bff]/70 bg-[#1f8bff]/15 font-semibold text-white shadow-[0_0_16px_rgb(31_139_255/0.35)]"
+                  ? "border-primary/60 bg-primary/15 font-semibold text-white"
                   : done
                     ? "border-white/10 bg-white/[0.04] font-medium text-white/45"
                     : "border-white/10 bg-white/[0.04] font-medium text-white/60"
@@ -143,11 +160,11 @@ export default function ReportHero({ totalHours }) {
                 <span
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-                    today ? "bg-[#1f8bff]" : "bg-white/25"
+                    today ? "bg-primary" : "bg-white/25"
                   )}
                 >
                   <Check
-                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#041f3a]/70")}
+                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#0a1e40]/70")}
                     strokeWidth={3.5}
                   />
                 </span>
@@ -162,6 +179,23 @@ export default function ReportHero({ totalHours }) {
           );
         })}
       </ul>
+      </div>
+
+      {/* Legend row, like the map footer in the reference */}
+      <div className="flex items-center gap-4 border-t border-white/[0.06] px-5 py-3 text-xs text-white/45 sm:px-6">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+          Today
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-white/40" aria-hidden="true" />
+          Done
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full border border-white/30" aria-hidden="true" />
+          Upcoming
+        </span>
+      </div>
     </section>
   );
 }

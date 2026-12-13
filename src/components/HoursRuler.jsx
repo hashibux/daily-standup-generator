@@ -270,7 +270,7 @@ export default function HoursRuler({ id, value, onChange }) {
           onClick={() => nudge(-1)}
           disabled={snapped <= 0}
           aria-label="Decrease hours by 30 minutes"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition-all hover:bg-black/[0.07] active:scale-90 disabled:opacity-30 dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition-[background-color,color,transform] hover:bg-black/[0.07] active:scale-90 disabled:opacity-30 dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -293,8 +293,8 @@ export default function HoursRuler({ id, value, onChange }) {
             dragging ? "cursor-grabbing" : "cursor-grab"
           )}
           style={{
-            WebkitMaskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
-            maskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
+            WebkitMaskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)", // taste-skill-ignore: edge fade is a functional scroll cue
+            maskImage: "linear-gradient(to right, transparent, black 12%, black 88%, transparent)", // taste-skill-ignore: edge fade is a functional scroll cue
           }}
         >
           {/* Tick strip — slides under the fixed needle */}
@@ -354,7 +354,7 @@ export default function HoursRuler({ id, value, onChange }) {
           onClick={() => nudge(1)}
           disabled={snapped >= STOPS}
           aria-label="Increase hours by 30 minutes"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition-all hover:bg-black/[0.07] active:scale-90 disabled:opacity-30 dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-foreground transition-[background-color,color,transform] hover:bg-black/[0.07] active:scale-90 disabled:opacity-30 dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
         >
           <Plus className="h-4 w-4" />
         </button>

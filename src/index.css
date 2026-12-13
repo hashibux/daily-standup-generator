@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -30,7 +30,8 @@
 }
 
 :root {
-  /* Dark is the only theme — deep navy (#050B1F) with blue accents. */
+  /* Deep-navy night (matches the footer sky exactly) with brand-blue
+     accents. Dark end-to-end, so the night-market footer melts in. */
   color-scheme: dark;
   --radius: 0.9rem;
   --background: #050b1f;
@@ -39,7 +40,7 @@
   --card-foreground: #f2f6fc;
   --popover: #041a35;
   --popover-foreground: #f2f6fc;
-  --primary: #1f8bff;
+  --primary: #0071e3;
   --primary-foreground: #ffffff;
   --secondary: #06213d;
   --secondary-foreground: #f2f6fc;
@@ -50,7 +51,7 @@
   --destructive: #ff5a52;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
-  --ring: #1f8bff;
+  --ring: #0071e3;
   /* Brand-blue marker accent (confetti palette). */
   --marker: #1f8bff;
 }
@@ -62,7 +63,7 @@
   --card-foreground: #f2f6fc;
   --popover: #041a35;
   --popover-foreground: #f2f6fc;
-  --primary: #1f8bff;
+  --primary: #0071e3;
   --primary-foreground: #ffffff;
   --secondary: #06213d;
   --secondary-foreground: #f2f6fc;
@@ -73,7 +74,7 @@
   --destructive: #ff5a52;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
-  --ring: #1f8bff;
+  --ring: #0071e3;
   /* Brand-blue marker accent (confetti palette). */
   --marker: #1f8bff;
 }
@@ -110,6 +111,35 @@
   }
 }
 
+/* ---------- Sticky header material (apple-design §12) ---------- */
+
+/* The bar starts invisible against the page ground and materializes only
+   once content slides underneath it — translucency with a job, not chrome
+   for its own sake. Only transform/opacity-adjacent paints transition. */
+.site-header {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header.is-scrolled {
+    background-color: #050b1f;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* ---------- Dashboard texture (from the reference) ---------- */
+
+/* Dotted-grid echo of the reference map / allocation bars. Used sparingly
+   inside the hero hours cell — data texture, not decoration. */
+.dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.2px); /* taste-skill-ignore: dotted texture, not a gradient fill */
+  background-size: 12px 12px;
+}
+
 /* ---------- Task focus: one task at a time ---------- */
 
 /* Gentle snapping: when a scroll settles near a task card's top edge,
@@ -123,8 +153,8 @@ html {
 
 .task-card {
   scroll-snap-align: start;
-  /* Clear the sticky header (61px) + breathing room. */
-  scroll-margin-top: 72px;
+  /* Clear the sticky header (64px) + the sticky Tasks bar (~50px) + air. */
+  scroll-margin-top: 128px;
 }
 
 /* Never fight the on-screen keyboard: suspend snapping while a field
