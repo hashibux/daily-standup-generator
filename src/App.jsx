@@ -6,6 +6,8 @@ import {
   Check,
   MessageCircle,
   Link2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { cn } from "./lib/utils";
 import { Button } from "./components/ui/button";
@@ -20,6 +22,7 @@ import { ConfettiButton } from "./components/ui/xevrion-confetti-button";
 import NightMarketFooter from "./components/NightMarketFooter";
 import HoursRuler from "./components/HoursRuler";
 import ReportHero from "./components/ReportHero";
+import { ensureUnlock, isMuted, setMuted } from "./lib/fireworks-sound";
 
 const STATUS_PRESETS = [
   { label: "🟢 Ready", value: "🟢 Ready" },
@@ -158,6 +161,9 @@ const fieldInput =
 
 export default function App() {
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
+  // Footer firework sound: default ON, persisted. The module holds the
+  // truth so the footer canvas can read it without prop drilling.
+  const [soundOn, setSoundOn] = useState(() => !isMuted());
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState("");
   const [bubblePopKey, setBubblePopKey] = useState(0);
@@ -296,6 +302,23 @@ export default function App() {
               <span className="h-1.5 w-1.5 rounded-full bg-[#00C950]" />
               Live
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSoundOn((v) => {
+                  const next = !v;
+                  setMuted(!next);
+                  if (next) ensureUnlock();
+                  return next;
+                });
+              }}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? "Mute fireworks sound" : "Unmute fireworks sound"}
+              title={soundOn ? "Mute fireworks sound" : "Unmute fireworks sound"}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[#F5F5F7] transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {soundOn ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
+            </button>
           </div>
         </div>
       </header>

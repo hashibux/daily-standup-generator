@@ -1,5 +1,6 @@
 import "./NightMarketFooter.css";
 import streetscape from "../assets/night-market-streetscape.webp";
+import { playBurst, playLaunch } from "../lib/fireworks-sound";
 
 // ── NightMarketFooter ───────────────────────────────────────────────
 // Animated night-market streetscape: storefront lights always flicker,
@@ -221,12 +222,15 @@ export default function NightMarketFooter() {
       const ty = small
         ? s.nh * (0.20 + 0.14 * Math.random())
         : s.nh * (0.15 + 0.25 * Math.random());
+      const x = s.nw * (0.05 + 0.9 * Math.random());
       rockets.push({
-        x: s.nw * (0.05 + 0.9 * Math.random()), y: y0,
+        x, y: y0,
         vx: rnd(-5, 5) * s.sc,
         vy: -Math.sqrt(2 * g * (y0 - ty)),
         ty, col: pick(),
       });
+      // Synced whistle — same frame as the visual launch.
+      playLaunch({ pan: (x / s.nw) * 2 - 1 });
     };
 
     const burst = (x, y, col) => {
@@ -252,6 +256,13 @@ export default function NightMarketFooter() {
           gw: willow ? 0.35 : 1,
         });
       }
+      // Synced boom — same frame as the visual burst. Louder for bigger
+      // shells, panned by sky position. Higher shells read as more distant.
+      playBurst({
+        pan: (x / s.nw) * 2 - 1,
+        intensity: (n / 140) * boost,
+        distance: Math.max(0, Math.min(1, 1 - y / s.nh)),
+      });
     };
 
     const animateFireworks = (dt, celebrating) => {

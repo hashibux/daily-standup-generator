@@ -2,6 +2,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState, useSyncExterna
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { cn } from "../../lib/utils";
+import { ensureUnlock } from "../../lib/fireworks-sound";
 
 // ── ConfettiButton (xevrion) ────────────────────────────────────────
 // Ported to JSX from the design library. Press-and-hold charges a fuse
@@ -370,6 +371,9 @@ export function ConfettiButton({
 
   const press = (cap = 1, haptics = true) => {
     if (hold.current) return;
+    // Unlock Web Audio inside the user gesture so the footer barrage that
+    // follows on release can actually be heard (required on iOS).
+    ensureUnlock();
     setLayer(true);
     hold.current = { start: performance.now(), frame: 0, buzzed: 0, cap, haptics };
     hold.current.frame = requestAnimationFrame(charge);
@@ -447,6 +451,7 @@ export function ConfettiButton({
           // Assistive tech can activate without pointer or key events.
           onClick={(e) => {
             if (e.detail === 0 && !hold.current) {
+              ensureUnlock();
               setLayer(true);
               requestAnimationFrame(() => pop());
             }
