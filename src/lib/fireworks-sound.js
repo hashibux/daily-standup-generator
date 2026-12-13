@@ -290,7 +290,9 @@ export function playBurst({ pan = 0, intensity = 1, distance = 0.75 } = {}) {
     const boom = Math.random() < 0.65 ? bufs.boomA : bufs.boomB;
     const played = playSample(boom, {
       pan,
-      gain: 0.55 * scale,
+      // Softened from 0.55: the recordings are already compressed and the
+      // reverb/echo tail carries them, so a lower dry gain still reads.
+      gain: 0.2 * scale,
       rate: rand(0.92, 1.08),
       wet: 0.3 + far * 0.3,
       echo: 0.28 + far * 0.3,

@@ -56,6 +56,7 @@ export default function HoursRuler({ id, value, onChange }) {
   const posRef = useRef(pos);
   const dragRef = useRef(null);
   const rafRef = useRef(0);
+  const inertiaRef = useRef(0);
   const snapTimerRef = useRef(0);
   const stripRef = useRef(null);
   const pillRef = useRef(null);
@@ -109,6 +110,8 @@ export default function HoursRuler({ id, value, onChange }) {
   // Snap to a stop with the spring transition, then settle state.
   const snapTo = useCallback(
     (index, animate = true) => {
+      cancelAnimationFrame(inertiaRef.current);
+      inertiaRef.current = 0;
       const idx = clampIndex(index);
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
@@ -130,9 +133,9 @@ export default function HoursRuler({ id, value, onChange }) {
     [applyVisual, commit]
   );
 
-  // Sync from outside (reset, restored value) unless mid-drag.
+  // Sync from outside (reset, restored value) unless mid-drag or gliding.
   useEffect(() => {
-    if (dragRef.current) return;
+    if (dragRef.current || inertiaRef.current) return;
     const idx = valueToIndex(value);
     posRef.current = idx;
     setPos(idx);
@@ -148,12 +151,45 @@ export default function HoursRuler({ id, value, onChange }) {
 
   useEffect(() => () => {
     cancelAnimationFrame(rafRef.current);
+    cancelAnimationFrame(inertiaRef.current);
     clearTimeout(snapTimerRef.current);
   }, []);
+
+  // Fling glide: after a swipe the strip keeps moving with an exponential
+  // decay and settles on a stop about a second later, instead of stopping
+  // dead at the release point.
+  const startInertia = useCallback(
+    (base, v0) => {
+      const tau = 220; // ms decay constant
+      const duration = 1000; // glide length before the final settle
+      const t0 = performance.now();
+      let lastIdx = Math.round(base);
+      const step = (now) => {
+        const t = now - t0;
+        const p = clampIndex(base + v0 * tau * (1 - Math.exp(-t / tau)));
+        schedule(p);
+        const idx = Math.round(p);
+        if (idx !== lastIdx) {
+          lastIdx = idx;
+          commit(idx);
+        }
+        if (t < duration) {
+          inertiaRef.current = requestAnimationFrame(step);
+        } else {
+          inertiaRef.current = 0;
+          snapTo(Math.round(posRef.current));
+        }
+      };
+      inertiaRef.current = requestAnimationFrame(step);
+    },
+    [schedule, commit, snapTo]
+  );
 
   const onPointerDown = useCallback(
     (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      cancelAnimationFrame(inertiaRef.current);
+      inertiaRef.current = 0;
       const tapped = e.target?.dataset?.tick;
       const drag = {
         startX: e.clientX,
@@ -162,28 +198,44 @@ export default function HoursRuler({ id, value, onChange }) {
         lastCommitted: Math.round(posRef.current),
         moved: false,
         tappedIndex: tapped !== undefined && tapped !== "" ? Number(tapped) : null,
+        samples: [],
       };
       dragRef.current = drag;
       stripRef.current?.classList.remove("snap-anim");
       setDragging(true);
 
-      function finish(clientX) {
+      function finish() {
         if (!dragRef.current) return;
         dragRef.current = null;
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", cancel);
         setDragging(false);
-        let final;
-        if (!drag.moved && drag.tappedIndex !== null) final = drag.tappedIndex;
-        else final = Math.round(drag.lastRaw);
-        snapTo(final);
+        if (!drag.moved && drag.tappedIndex !== null) {
+          snapTo(drag.tappedIndex);
+          return;
+        }
+        // Fling velocity from the last few move samples (index per ms).
+        const now = performance.now();
+        const recent = drag.samples.filter((s) => now - s.t < 120);
+        let fling = 0;
+        if (recent.length >= 2) {
+          const a = recent[0];
+          const b = recent[recent.length - 1];
+          const dt = b.t - a.t;
+          if (dt > 0) fling = -((b.x - a.x) / dt) / STEP_PX;
+        }
+        fling = Math.max(-0.045, Math.min(0.045, fling));
+        if (Math.abs(fling) > 0.004) startInertia(drag.lastRaw, fling);
+        else snapTo(Math.round(drag.lastRaw));
       }
       function move(ev) {
         const d = dragRef.current;
         if (!d) return;
         const raw = clampIndex(d.startIndex - (ev.clientX - d.startX) / STEP_PX);
         d.lastRaw = raw;
+        d.samples.push({ x: ev.clientX, t: performance.now() });
+        if (d.samples.length > 6) d.samples.shift();
         if (Math.abs(ev.clientX - d.startX) > 4) d.moved = true;
         schedule(raw);
         const idx = Math.round(raw);
@@ -192,18 +244,18 @@ export default function HoursRuler({ id, value, onChange }) {
           commit(idx);
         }
       }
-      function up(ev) {
-        finish(ev.clientX);
+      function up() {
+        finish();
       }
       function cancel() {
-        finish(null);
+        finish();
       }
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", cancel);
       if (e.pointerType !== "mouse") e.preventDefault();
     },
-    [schedule, commit, snapTo]
+    [schedule, commit, snapTo, startInertia]
   );
 
   const nudge = useCallback(
