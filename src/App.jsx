@@ -354,10 +354,6 @@ export default function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#00C950]" />
-              Live
-            </span>
             <button
               type="button"
               onClick={() => {
@@ -382,12 +378,12 @@ export default function App() {
       <main className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-5 px-4 pt-5 sm:gap-6 sm:px-6 sm:pt-8 lg:grid-cols-12">
         {/* Form column */}
         <section className="min-w-0 space-y-5 lg:col-span-7">
-          <ReportHero totalHours={totalHours} />
+          <ReportHero />
 
           {/* Section header: a sticky zone break between the summary hero
               and the task list. Count + total read from the same source as
               the hero and preview, so the three can never disagree. */}
-          <div className="sticky top-14 z-20 border-b border-white/[0.06] bg-background px-1 py-3 sm:top-16">
+          <div className="sticky top-14 z-20 border-b border-white/[0.06] bg-background px-1 pb-2.5 pt-3 sm:top-16">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.06]">
@@ -404,6 +400,21 @@ export default function App() {
               <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
                 {projects.length === 1 ? "1 task" : `${projects.length} tasks`} · {formatDuration(totalHours)}
               </p>
+            </div>
+            {/* Day-progress track: total hours toward an 8h day, kept small
+                under the zone summary where the total is actually read. */}
+            <div
+              className="mt-2.5 h-[3px] overflow-hidden rounded-full bg-white/[0.06]"
+              role="progressbar"
+              aria-label="Hours logged toward an 8 hour day"
+              aria-valuemin={0}
+              aria-valuemax={8}
+              aria-valuenow={Math.min(totalHours, 8)}
+            >
+              <div
+                className="h-full rounded-full bg-[#30d158] transition-[width] duration-500 motion-reduce:transition-none"
+                style={{ width: `${Math.min(100, (totalHours / 8) * 100)}%` }}
+              />
             </div>
           </div>
 

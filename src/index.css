@@ -131,15 +131,6 @@
   }
 }
 
-/* ---------- Dashboard texture (from the reference) ---------- */
-
-/* Dotted-grid echo of the reference map / allocation bars. Used sparingly
-   inside the hero hours cell — data texture, not decoration. */
-.dot-grid {
-  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.2px); /* taste-skill-ignore: dotted texture, not a gradient fill */
-  background-size: 12px 12px;
-}
-
 /* ---------- Task focus: one task at a time ---------- */
 
 /* Gentle snapping: when a scroll settles near a task card's top edge,
@@ -153,8 +144,9 @@ html {
 
 .task-card {
   scroll-snap-align: start;
-  /* Clear the sticky header (64px) + the sticky Tasks bar (~50px) + air. */
-  scroll-margin-top: 128px;
+  /* Clear the sticky header (64px) + the sticky Tasks bar with its
+     progress track (~62px) + air. */
+  scroll-margin-top: 140px;
 }
 
 /* Never fight the on-screen keyboard: suspend snapping while a field
