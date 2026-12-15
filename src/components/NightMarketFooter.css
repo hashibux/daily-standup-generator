@@ -14,11 +14,11 @@
     width: 190%;
     max-width: none;
     margin-left: -45%;
-    /* Trim the emptiest top slice of sky harder; the site footer
-       pulls its bottom up by the same amount so only sky is cropped. */
-    transform: translateY(-8vw);
-  }
-  .nm-site-footer {
-    margin-bottom: -8vw;
+    /* Trim the emptiest top slice of sky: pull the scene up by 8vw
+       (negative top margin crops it inside the footer's overflow
+       hidden) so the buildings stay flush with the footer's bottom.
+       The old translateY approach left an 8vw blank strip below
+       the artwork. */
+    margin-top: -8vw;
   }
 }
