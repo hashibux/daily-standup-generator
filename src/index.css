@@ -158,33 +158,18 @@
 
 /* ---------- Task focus: one task at a time ---------- */
 
-/* Gentle snapping: when a scroll settles near a task card's top edge,
-   the card slides up under the sticky header so the whole task is in
-   view. Proximity (not mandatory) keeps the hero, preview and footer
-   freely scrollable. */
+/* No scroll-snap anywhere: the page scrolls freely. (The magnetic
+   proximity-snap that pulled toward task cards was removed — it fought
+   manual scrolling and felt like overkill.) */
 html {
-  scroll-snap-type: y proximity;
   scroll-behavior: smooth;
 }
 
 .task-card {
-  scroll-snap-align: start;
   /* Clear the sticky header (64px) + the sticky Tasks bar with its
-     progress track (~62px) + air. */
+     progress track (~62px) + air when Add Task scrolls a new card
+     into view. */
   scroll-margin-top: 140px;
-}
-
-/* The footer's own snap point at the very bottom: without it, restoring
-   proximity-snap while parked at the bottom snaps back up to the last
-   task card. With it, the bottom is a resting point like any card. */
-#site-footer {
-  scroll-snap-align: end;
-}
-
-/* Never fight the on-screen keyboard: suspend snapping while a field
-   is focused. Unsupported browsers simply keep snapping. */
-html:has(input:focus, textarea:focus) {
-  scroll-snap-type: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

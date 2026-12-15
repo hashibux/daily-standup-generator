@@ -71,39 +71,15 @@ function prefersReducedMotion() {
 }
 
 // Copy is the cue for the footer fireworks, so bring the footer into
-// view when they fire. Snapping is suspended during the long smooth
-// scroll (task-card snap points would otherwise fight it) and restored
-// as soon as it lands.
+// view when they fire. Plain smooth scroll — no scroll-snap exists
+// anymore to fight it or yank the page back up after landing.
 function scrollToFooter() {
   const footer = document.getElementById("site-footer");
   if (!footer) return;
-  const root = document.documentElement;
-  const reduce = prefersReducedMotion();
-  root.style.scrollSnapType = "none";
-
-  // Restoring snap on a fixed timer yanked the page back up after landing
-  // at the bottom (proximity-snap grabbed the last task card). Instead,
-  // wait for scrolling to settle, pin to the exact bottom, then restore —
-  // the footer has its own snap point (index.css), so restoring snap
-  // while parked at the bottom is a no-op rather than a jump.
-  let settleTimer = 0;
-  const restore = () => {
-    window.clearTimeout(settleTimer);
-    window.clearTimeout(scrollToFooter.failsafe);
-    window.removeEventListener("scroll", onScroll);
-    root.style.scrollSnapType = "";
-  };
-  const onScroll = () => {
-    window.clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(() => {
-      window.scrollTo({ top: root.scrollHeight, behavior: "instant" });
-      settleTimer = window.setTimeout(restore, reduce ? 0 : 300);
-    }, 200);
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  scrollToFooter.failsafe = window.setTimeout(restore, 4000);
-  footer.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
+  footer.scrollIntoView({
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+    block: "end",
+  });
 }
 
 // Brand mark from the header design: white rounded tile + cyan squiggle.
@@ -199,12 +175,14 @@ function buildMessage(projects) {
   return lines.join("\n");
 }
 
-// Test layout (Mobbin-inspired grouped rows): borderless title + rows where
-// the label sits left and the editable value sits right-aligned, Tiimo-style.
+// Test layout (Mobbin-inspired grouped rows): the title is a filled,
+// bordered field (not borderless text) so it's findable at a glance even
+// with the device brightness dimmed; grouped rows keep label-left /
+// value-right, Tiimo-style.
 const titleInput =
-  "h-auto border-0 bg-transparent px-0 py-1 text-[17px] font-semibold tracking-tight shadow-none placeholder:text-white/25 hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent";
+  "h-12 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 text-[17px] font-semibold tracking-tight text-foreground shadow-sm placeholder:font-normal placeholder:text-white/50 hover:border-white/25 hover:bg-white/[0.09] focus:border-primary focus:bg-white/[0.09] focus:ring-2 focus:ring-primary/40 dark:bg-white/[0.07] dark:hover:bg-white/[0.09]";
 const rowInput =
-  "h-11 border-0 bg-transparent px-0 text-right text-[14px] shadow-none placeholder:text-white/25 hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent";
+  "h-11 border-0 bg-transparent px-0 text-right text-[14px] shadow-none placeholder:text-white/45 hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent";
 const rowIcon =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground";
 
@@ -279,10 +257,9 @@ export default function App() {
     setToast({ title: "Task added" });
   }, []);
 
-  // After "Add Task", bring the new card into view so the snap takes
-  // the user straight to its full-screen focus view. Wait for the
+  // After "Add Task", bring the new card into view. Wait for the
   // entrance animation to settle first, otherwise the scroll targets
-  // the card mid-translate and lands a few pixels off the snap point.
+  // the card mid-translate and lands a few pixels off.
   useEffect(() => {
     const id = pendingScrollRef.current;
     if (!id) return;
@@ -483,7 +460,7 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                  <Label htmlFor={`name-${project.id}`} className="sr-only">
+                  <Label htmlFor={`name-${project.id}`} className="mt-3 block text-[13px] text-muted-foreground">
                     Task name
                   </Label>
                   <Input
@@ -491,7 +468,7 @@ export default function App() {
                     placeholder="What did you work on?"
                     value={project.name}
                     onChange={(e) => updateProject(project.id, "name", e.target.value)}
-                    className={cn(titleInput, "mt-2")}
+                    className={cn(titleInput, "mt-1.5")}
                   />
                   <div className="mt-4">
                     <HoursRuler
@@ -552,7 +529,7 @@ export default function App() {
 
                   {/* Grouped property rows: icon + label left, value right
                       (Tiimo / Structured detail rows with hairlines). */}
-                  <div className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.04]">
+                  <div className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.1] bg-white/[0.06]">
                     <div className="flex flex-col px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
                       <div className="flex shrink-0 items-center gap-3">
                         <span className={rowIcon} aria-hidden="true">
@@ -613,14 +590,27 @@ export default function App() {
                           Link
                         </Label>
                       </div>
-                      <Input
+                      {/* Textarea (not a single-line input) so long Figma URLs
+                          wrap instead of clipping off — but aligned like every
+                          other row: right on desktop, left when stacked on
+                          mobile. Whitespace is stripped so Enter/paste can't
+                          break a URL across lines in the value itself. */}
+                      <textarea
                         id={`link-${project.id}`}
-                        type="url"
+                        rows={1}
                         inputMode="url"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         placeholder="figma.com/design/…"
                         value={project.link}
-                        onChange={(e) => updateProject(project.id, "link", e.target.value)}
-                        className={cn(rowInput, "min-w-0 flex-1 pl-11 text-left sm:pl-0 sm:text-right")}
+                        onChange={(e) => updateProject(project.id, "link", e.target.value.replace(/\s/g, ""))}
+                        onInput={(e) => {
+                          const el = e.currentTarget;
+                          el.style.height = "auto";
+                          el.style.height = `${el.scrollHeight}px`;
+                        }}
+                        className="min-h-11 min-w-0 flex-1 resize-none overflow-hidden break-all border-0 bg-transparent px-0 py-2.5 pl-11 text-left text-[14px] leading-5 shadow-none outline-none placeholder:text-white/45 focus:ring-0 sm:py-3 sm:pl-0 sm:text-right dark:bg-transparent"
                       />
                     </div>
                   </div>
@@ -644,7 +634,7 @@ export default function App() {
                         el.style.height = "auto";
                         el.style.height = `${el.scrollHeight}px`;
                       }}
-                      className="min-h-[52px] w-full resize-none overflow-hidden rounded-2xl border border-transparent bg-black/[0.04] px-4 py-3 text-[15px] leading-relaxed text-foreground shadow-none transition-colors outline-none placeholder:text-white/25 hover:bg-black/[0.06] focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card"
+                      className="min-h-[52px] w-full resize-none overflow-hidden rounded-2xl border border-transparent bg-black/[0.04] px-4 py-3 text-[15px] leading-relaxed text-foreground shadow-none transition-colors outline-none placeholder:text-white/45 hover:bg-black/[0.06] focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card"
                     />
                   </div>
                 </CardContent>
@@ -684,7 +674,7 @@ export default function App() {
                   "bg-[#005c4b] text-white"
                 )}
               >
-                <pre className="whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed sm:text-sm">
+                <pre className="whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed [overflow-wrap:anywhere] sm:text-sm">
                   {message}
                 </pre>
                 <div

@@ -1,5 +1,6 @@
 import { CalendarDays, Check } from "lucide-react";
 import { cn } from "../lib/utils";
+import packageJson from "../../package.json";
 
 // ── ReportHero: "Today's report" top card ───────────────────────────
 // The header card: blue-glow gradient so it reads as the summary above
@@ -55,6 +56,9 @@ export default function ReportHero() {
         </span>
         <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Today&rsquo;s report</h2>
         <span className="ml-1 hidden text-[13px] text-white/40 sm:inline">Dhaka &middot; Sun&ndash;Thu workweek</span>
+        <span className="ml-auto shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium tabular-nums text-white/45">
+          v{packageJson.version}
+        </span>
       </div>
 
       <div className="p-5 sm:p-6 sm:pb-5">
