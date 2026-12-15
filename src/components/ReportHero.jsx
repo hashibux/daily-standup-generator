@@ -16,6 +16,7 @@ function getDhakaParts() {
       year: fmt({ year: "numeric" }),
       weekdayLong: new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "long" }).format(new Date()),
       weekdayShort: new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date()),
+      hour: Number(fmt({ hour: "numeric", hourCycle: "h23" })),
     };
   } catch {
     const now = new Date();
@@ -27,22 +28,25 @@ function getDhakaParts() {
       year: String(now.getFullYear()),
       weekdayLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()],
       weekdayShort: days[now.getDay()],
+      hour: now.getHours(),
     };
   }
 }
 
 export default function ReportHero() {
-  const { day, month, year, weekdayShort } = getDhakaParts();
+  const { day, month, year, weekdayShort, hour } = getDhakaParts();
   const todayIdx = WORKWEEK.indexOf(weekdayShort);
   // Past workdays (or the whole row on Fri/Sat, when the Sun–Thu week is over)
-  // read as completed; today gets the spotlight; the rest are upcoming.
-  const isCompleted = (i) => todayIdx === -1 || i < todayIdx;
+  // read as completed. Today stays "live" (spotlight + pulsing dot, no check)
+  // until 10pm Dhaka time, then flips to completed like a past day.
+  const isPast = (i) => todayIdx === -1 || i < todayIdx;
   const isToday = (i) => i === todayIdx;
+  const todayDone = todayIdx !== -1 && hour >= 22;
 
   return (
     <section
       aria-label="Today's report"
-      className="overflow-hidden rounded-[24px] bg-[#0a1e40] text-white"
+      className="report-hero-surface overflow-hidden rounded-[24px] text-white"
     >
       {/* Card header row: icon tile + title */}
       <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-5 py-3.5 sm:px-6">
@@ -66,38 +70,40 @@ export default function ReportHero() {
       <ul className="mt-5 grid grid-cols-5 gap-2" aria-label="Workweek days">
         {WORKWEEK.map((d, i) => {
           const today = isToday(i);
-          const done = !today && isCompleted(i);
+          const liveToday = today && !todayDone;
+          const done = (today && todayDone) || (!today && isPast(i));
           return (
             <li
               key={d}
               aria-current={today ? "date" : undefined}
               className={cn(
                 "flex h-14 flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] transition-colors sm:h-12 sm:flex-row sm:gap-2 sm:text-[15px]",
-                today
+                liveToday
                   ? "border-primary/60 bg-primary/15 font-semibold text-white"
                   : done
                     ? "border-white/10 bg-white/[0.04] font-medium text-white/45"
                     : "border-white/10 bg-white/[0.04] font-medium text-white/60"
               )}
             >
-              {today || done ? (
-                <span
-                  className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-                    today ? "bg-primary" : "bg-white/25"
-                  )}
-                >
-                  <Check
-                    className={cn("h-3.5 w-3.5", today ? "text-white" : "text-[#0a1e40]/70")}
-                    strokeWidth={3.5}
-                  />
+              {liveToday ? (
+                <span className="relative flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-primary/30 motion-reduce:animate-none" />
+                  <span className="relative flex h-5 w-5 items-center justify-center rounded-full border-2 border-primary bg-primary/20">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  </span>
+                </span>
+              ) : done ? (
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25">
+                  <Check className="h-3.5 w-3.5 text-[#0a1e40]/70" strokeWidth={3.5} />
                 </span>
               ) : (
                 <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />
               )}
               <span className="max-w-full truncate text-center">
                 {d}
-                <span className="sr-only">{today ? ", today" : done ? ", completed" : ""}</span>
+                <span className="sr-only">
+                  {liveToday ? ", today" : done ? (today ? ", today, completed" : ", completed") : ""}
+                </span>
               </span>
             </li>
           );

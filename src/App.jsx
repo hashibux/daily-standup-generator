@@ -6,13 +6,16 @@ import {
   Check,
   MessageCircle,
   Link2,
+  Flag,
+  Timer,
+  CornerUpRight,
   Volume2,
   VolumeX,
   ListTodo,
 } from "lucide-react";
 import { cn } from "./lib/utils";
 import { Button } from "./components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { ConfettiButton } from "./components/ui/xevrion-confetti-button";
@@ -26,9 +29,9 @@ import ReportHero from "./components/ReportHero";
 import { ensureUnlock, isMuted, setMuted, preloadSfx } from "./lib/fireworks-sound";
 
 const STATUS_PRESETS = [
-  { label: "🟢 Ready", value: "🟢 Ready", tone: "ready" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
-  { label: "🟡 In Progress", value: "🟡 In Progress", tone: "progress" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
-  { label: "🔴 Blocked / Needs Review", value: "🔴 Blocked or Needs Review", tone: "blocked" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🟢 Ready", short: "Ready", value: "🟢 Ready", tone: "ready" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🟡 In Progress", short: "In Progress", value: "🟡 In Progress", tone: "progress" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🔴 Blocked / Needs Review", short: "Blocked", value: "🔴 Blocked or Needs Review", tone: "blocked" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
 ];
 
 // Status hues are data, not decoration: the number badge and the preset
@@ -54,8 +57,6 @@ function badgeStyle(status) {
     ? { backgroundColor: `${tone.text}26`, color: tone.text }
     : { backgroundColor: "rgb(255 255 255 / 0.1)", color: "var(--color-foreground)" };
 }
-
-const STATUS_PLACEHOLDER = "🔴 Blocked or Needs Review"; // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
 
 const CELEBRATION_TOASTS = [
   "Copied — now go touch grass",
@@ -183,8 +184,14 @@ function buildMessage(projects) {
   return lines.join("\n");
 }
 
-const fieldInput =
-  "h-12 rounded-2xl border-transparent bg-black/[0.04] px-4 text-[15px] shadow-none transition-colors placeholder:text-black/30 hover:bg-black/[0.06] focus-visible:border-ring focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:placeholder:text-white/30 dark:hover:bg-white/[0.1] dark:focus-visible:bg-card";
+// Test layout (Mobbin-inspired grouped rows): borderless title + rows where
+// the label sits left and the editable value sits right-aligned, Tiimo-style.
+const titleInput =
+  "h-auto border-0 bg-transparent px-0 py-1 text-[17px] font-semibold tracking-tight shadow-none placeholder:text-white/25 hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent";
+const rowInput =
+  "h-11 border-0 bg-transparent px-0 text-right text-[14px] shadow-none placeholder:text-white/25 hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent";
+const rowIcon =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground";
 
 export default function App() {
   const [projects, setProjects] = useState(() => [createEmptyProject()]);
@@ -423,87 +430,129 @@ export default function App() {
               <Card
                 key={project.id}
                 id={`task-card-${project.id}`}
-                className="task-card animate-card-in rounded-[20px] border-white/[0.06]"
+                className="task-card animate-card-in relative overflow-hidden rounded-[24px] border-white/[0.06]"
               >
-                <CardHeader className="flex-row items-center justify-between space-y-0 p-5 pb-0">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
-                      style={badgeStyle(project.status)}
-                    >
-                      {idx + 1}
-                    </span>
-                    <CardTitle className="text-[15px] font-semibold tracking-tight">
-                      {project.name.trim() ? project.name.trim() : `Task ${idx + 1}`}
-                    </CardTitle>
+                {/* Status bookmark: ribbon tab hanging from the top-right
+                    edge, filled with the task's status colour. */}
+                <svg
+                  width="12"
+                  height="18"
+                  viewBox="0 0 18 26"
+                  aria-hidden="true"
+                  className="absolute top-0 right-5 z-10 transition-[fill] duration-300 motion-reduce:transition-none"
+                  style={{ fill: statusTone(project.status)?.text ?? "rgb(255 255 255 / 0.25)" }}
+                >
+                  <path d="M0 0h18v26l-9-7-9 7Z" />
+                </svg>
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+                        style={badgeStyle(project.status)}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span className="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                        Task {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 pr-[20px]">
+                      {projects.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeProject(project.id)}
+                          aria-label={`Remove task ${idx + 1}`}
+                          className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  {projects.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeProject(project.id)}
-                      aria-label={`Remove task ${idx + 1}`}
-                      className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    >
-                      <Trash2 />
-                    </Button>
-                  )}
-                </CardHeader>
-                <CardContent className="space-y-4 p-5">
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`name-${project.id}`} className="text-[13px] text-muted-foreground">
-                      Task name
-                    </Label>
-                    <Input
-                      id={`name-${project.id}`}
-                      placeholder="Squad Pack redesign"
-                      value={project.name}
-                      onChange={(e) => updateProject(project.id, "name", e.target.value)}
-                      className={fieldInput}
-                    />
-                  </div>
-                  <HoursRuler
+                  <Label htmlFor={`name-${project.id}`} className="sr-only">
+                    Task name
+                  </Label>
+                  <Input
+                    id={`name-${project.id}`}
+                    placeholder="What did you work on?"
+                    value={project.name}
+                    onChange={(e) => updateProject(project.id, "name", e.target.value)}
+                    className={cn(titleInput, "mt-2")}
+                  />
+                  <div className="mt-4">
+                    <HoursRuler
                     id={`hours-${project.id}`}
                     value={project.hours}
                     onChange={(v) => updateProject(project.id, "hours", v)}
                   />
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`status-${project.id}`} className="text-[13px] text-muted-foreground">
-                      Status
-                    </Label>
-                    <Input
-                      id={`status-${project.id}`}
-                      placeholder={STATUS_PLACEHOLDER}
-                      value={project.status}
-                      onChange={(e) => updateProject(project.id, "status", e.target.value)}
-                      className={fieldInput}
-                    />
-                    <div className="flex flex-wrap gap-2 pt-1.5" role="group" aria-label="Status presets">
-                      {STATUS_PRESETS.map((preset) => {
-                        const active = project.status.trim() === preset.value;
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => updateProject(project.id, "status", preset.value)}
-                            className={cn(
-                              "inline-flex min-h-[32px] cursor-pointer items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors active:scale-95",
-                              active
-                                ? "animate-pill-pop bg-primary text-primary-foreground"
-                                : "bg-white/[0.07] text-foreground hover:bg-white/[0.12]"
-                            )}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`remaining-${project.id}`} className="text-[13px] text-muted-foreground">
+                  {/* Status quick-picker: segmented track (Tiimo value pills,
+                      merged). The full status text stays editable in the
+                      grouped rows below. */}
+                  <div
+                    className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-white/[0.06] p-1"
+                    role="group"
+                    aria-label="Status presets"
+                  >
+                    {STATUS_PRESETS.map((preset) => {
+                      const active = project.status.trim() === preset.value;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => updateProject(project.id, "status", preset.value)}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: `${STATUS_TONES[preset.tone].text}26`,
+                                  color: STATUS_TONES[preset.tone].text,
+                                }
+                              : undefined
+                          }
+                          className={cn(
+                            "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-[12.5px] font-medium whitespace-nowrap transition-colors active:scale-95",
+                            active ? "animate-pill-pop" : "text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: STATUS_TONES[preset.tone].text }}
+                          />
+                          {preset.short}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Grouped property rows: icon + label left, value right
+                      (Tiimo / Structured detail rows with hairlines). */}
+                  <div className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.04]">
+                    <div className="flex items-center gap-3 px-4">
+                      <span className={rowIcon} aria-hidden="true">
+                        <Flag className="h-4 w-4" />
+                      </span>
+                      <Label htmlFor={`status-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                        Status
+                      </Label>
+                      <Input
+                        id={`status-${project.id}`}
+                        placeholder="Custom status…"
+                        value={project.status}
+                        onChange={(e) => updateProject(project.id, "status", e.target.value)}
+                        className={cn(rowInput, "min-w-0 flex-1")}
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 px-4">
+                      <span className={rowIcon} aria-hidden="true">
+                        <Timer className="h-4 w-4" />
+                      </span>
+                      <Label htmlFor={`remaining-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
                         Est. remaining
                       </Label>
                       <Input
@@ -511,12 +560,14 @@ export default function App() {
                         placeholder="~3h"
                         value={project.remaining}
                         onChange={(e) => updateProject(project.id, "remaining", e.target.value)}
-                        className={fieldInput}
+                        className={cn(rowInput, "min-w-0 flex-1")}
                       />
                     </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`dependency-${project.id}`} className="text-[13px] text-muted-foreground">
+                    <div className="flex items-center gap-3 px-4">
+                      <span className={rowIcon} aria-hidden="true">
+                        <CornerUpRight className="h-4 w-4" />
+                      </span>
+                      <Label htmlFor={`dependency-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
                         Next / dependency
                       </Label>
                       <Input
@@ -524,25 +575,26 @@ export default function App() {
                         placeholder="Fuad Bhai review"
                         value={project.dependency}
                         onChange={(e) => updateProject(project.id, "dependency", e.target.value)}
-                        className={fieldInput}
+                        className={cn(rowInput, "min-w-0 flex-1")}
                       />
                     </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`link-${project.id}`} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                      <Link2 className="h-3.5 w-3.5" />
-                      Link
-                    </Label>
-                    <Input
-                      id={`link-${project.id}`}
-                      type="url"
-                      inputMode="url"
-                      placeholder="figma.com/design/…"
-                      value={project.link}
-                      onChange={(e) => updateProject(project.id, "link", e.target.value)}
-                      className={cn(fieldInput)}
-                    />
+                    <div className="flex items-center gap-3 px-4">
+                      <span className={rowIcon} aria-hidden="true">
+                        <Link2 className="h-4 w-4" />
+                      </span>
+                      <Label htmlFor={`link-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                        Link
+                      </Label>
+                      <Input
+                        id={`link-${project.id}`}
+                        type="url"
+                        inputMode="url"
+                        placeholder="figma.com/design/…"
+                        value={project.link}
+                        onChange={(e) => updateProject(project.id, "link", e.target.value)}
+                        className={cn(rowInput, "min-w-0 flex-1")}
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>

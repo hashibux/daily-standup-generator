@@ -423,7 +423,7 @@ export function ConfettiButton({
         <span
           ref={ringRef}
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#1f8bff] opacity-0"
+          className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary opacity-0"
         />
         <button
           ref={buttonRef}
@@ -463,7 +463,7 @@ export function ConfettiButton({
           <span
             ref={fuseRef}
             aria-hidden
-            className="absolute inset-0 rounded-full bg-[#1f8bff]"
+            className="absolute inset-0 rounded-full bg-primary"
             style={{ clipPath: "inset(0 100% 0 0 round 9999px)" }}
           />
           {/* Both states share one grid cell, so the swap never resizes it. */}

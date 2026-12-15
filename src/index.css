@@ -36,47 +36,47 @@
   --radius: 0.9rem;
   --background: #050b1f;
   --foreground: #f2f6fc;
-  --card: #041a35;
+  --card: #0a2247;
   --card-foreground: #f2f6fc;
-  --popover: #041a35;
+  --popover: #0a2247;
   --popover-foreground: #f2f6fc;
   --primary: #0071e3;
   --primary-foreground: #ffffff;
-  --secondary: #06213d;
+  --secondary: #0e2c57;
   --secondary-foreground: #f2f6fc;
-  --muted: #06213d;
-  --muted-foreground: #8ea6c4;
-  --accent: #0a2b4c;
+  --muted: #0e2c57;
+  --muted-foreground: #9db4d4;
+  --accent: #143a6e;
   --accent-foreground: #f2f6fc;
   --destructive: #ff5a52;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
   --ring: #0071e3;
   /* Brand-blue marker accent (confetti palette). */
-  --marker: #1f8bff;
+  --marker: #0071e3;
 }
 
 .dark {
   --background: #050b1f;
   --foreground: #f2f6fc;
-  --card: #041a35;
+  --card: #0a2247;
   --card-foreground: #f2f6fc;
-  --popover: #041a35;
+  --popover: #0a2247;
   --popover-foreground: #f2f6fc;
   --primary: #0071e3;
   --primary-foreground: #ffffff;
-  --secondary: #06213d;
+  --secondary: #0e2c57;
   --secondary-foreground: #f2f6fc;
-  --muted: #06213d;
-  --muted-foreground: #8ea6c4;
-  --accent: #0a2b4c;
+  --muted: #0e2c57;
+  --muted-foreground: #9db4d4;
+  --accent: #143a6e;
   --accent-foreground: #f2f6fc;
   --destructive: #ff5a52;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.16);
   --ring: #0071e3;
   /* Brand-blue marker accent (confetti palette). */
-  --marker: #1f8bff;
+  --marker: #0071e3;
 }
 
 @layer base {
@@ -129,6 +129,18 @@
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+}
+
+/* ---------- Report hero surface ---------- */
+
+/* Layered navy (Visible/Calm-style): a soft blue glow pooling at the
+   top-left over a diagonal deepening to the page's night tone. The page
+   background itself stays #050b1f so the footer artwork melts into it. */
+.report-hero-surface {
+  background-color: #0a1e40;
+  background-image:
+    radial-gradient(560px 220px at 18% -10%, rgb(47 155 255 / 0.28), transparent 65%),
+    linear-gradient(135deg, #10305f 0%, #0a1e40 55%, #06142e 100%);
 }
 
 /* ---------- Task focus: one task at a time ---------- */
