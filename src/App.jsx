@@ -9,6 +9,7 @@ import {
   Flag,
   Timer,
   CornerUpRight,
+  StickyNote,
   Volume2,
   VolumeX,
   ListTodo,
@@ -133,6 +134,7 @@ function createEmptyProject() {
     remaining: "",
     dependency: "",
     link: "",
+    remarks: "",
   };
 }
 
@@ -187,6 +189,7 @@ function buildMessage(projects) {
     const dependency = proj.dependency.trim();
     if (dependency) lines.push(`* Next / Dependency: ${dependency}`);
     if (proj.link.trim()) lines.push(`* Link: ${proj.link.trim()}`);
+    if (proj.remarks?.trim()) lines.push(`* Remarks: ${proj.remarks.trim()}`);
   });
   const total = projects.reduce((s, p) => s + parseHours(p.hours), 0);
   if (projects.some((p) => p.hours !== "")) {
@@ -503,7 +506,7 @@ export default function App() {
                       merged). The full status text stays editable in the
                       grouped rows below. */}
                   <div
-                    className="mt-4 grid grid-cols-4 gap-1 rounded-full bg-white/[0.06] p-1"
+                    className="mt-4 grid grid-cols-2 gap-1.5 rounded-[28px] bg-white/[0.06] p-1.5 sm:grid-cols-4 sm:gap-1 sm:rounded-full sm:p-1"
                     role="group"
                     aria-label="Status presets"
                   >
@@ -525,7 +528,7 @@ export default function App() {
                               : undefined
                           }
                           className={cn(
-                            "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-[12.5px] font-medium whitespace-nowrap transition-colors active:scale-95",
+                            "inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-[12.5px] font-medium whitespace-nowrap transition-colors active:scale-95 sm:h-9",
                             active ? "animate-pill-pop" : "text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
                           )}
                         >
@@ -550,58 +553,66 @@ export default function App() {
                   {/* Grouped property rows: icon + label left, value right
                       (Tiimo / Structured detail rows with hairlines). */}
                   <div className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.04]">
-                    <div className="flex items-center gap-3 px-4">
-                      <span className={rowIcon} aria-hidden="true">
-                        <Flag className="h-4 w-4" />
-                      </span>
-                      <Label htmlFor={`status-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
-                        Status
-                      </Label>
+                    <div className="flex flex-col px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className={rowIcon} aria-hidden="true">
+                          <Flag className="h-4 w-4" />
+                        </span>
+                        <Label htmlFor={`status-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                          Status
+                        </Label>
+                      </div>
                       <Input
                         id={`status-${project.id}`}
                         placeholder="Custom status…"
                         value={project.status}
                         onChange={(e) => updateProject(project.id, "status", e.target.value)}
-                        className={cn(rowInput, "min-w-0 flex-1")}
+                        className={cn(rowInput, "min-w-0 flex-1 pl-11 text-left sm:pl-0 sm:text-right")}
                       />
                     </div>
-                    <div className="flex items-center gap-3 px-4">
-                      <span className={rowIcon} aria-hidden="true">
-                        <Timer className="h-4 w-4" />
-                      </span>
-                      <Label htmlFor={`remaining-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
-                        Est. remaining
-                      </Label>
+                    <div className="flex flex-col px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className={rowIcon} aria-hidden="true">
+                          <Timer className="h-4 w-4" />
+                        </span>
+                        <Label htmlFor={`remaining-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                          Est. remaining
+                        </Label>
+                      </div>
                       <Input
                         id={`remaining-${project.id}`}
                         placeholder="~3h"
                         value={project.remaining}
                         onChange={(e) => updateProject(project.id, "remaining", e.target.value)}
-                        className={cn(rowInput, "min-w-0 flex-1")}
+                        className={cn(rowInput, "min-w-0 flex-1 pl-11 text-left sm:pl-0 sm:text-right")}
                       />
                     </div>
-                    <div className="flex items-center gap-3 px-4">
-                      <span className={rowIcon} aria-hidden="true">
-                        <CornerUpRight className="h-4 w-4" />
-                      </span>
-                      <Label htmlFor={`dependency-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
-                        Next / dependency
-                      </Label>
+                    <div className="flex flex-col px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className={rowIcon} aria-hidden="true">
+                          <CornerUpRight className="h-4 w-4" />
+                        </span>
+                        <Label htmlFor={`dependency-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                          Next / dependency
+                        </Label>
+                      </div>
                       <Input
                         id={`dependency-${project.id}`}
                         placeholder="Fuad Bhai review"
                         value={project.dependency}
                         onChange={(e) => updateProject(project.id, "dependency", e.target.value)}
-                        className={cn(rowInput, "min-w-0 flex-1")}
+                        className={cn(rowInput, "min-w-0 flex-1 pl-11 text-left sm:pl-0 sm:text-right")}
                       />
                     </div>
-                    <div className="flex items-center gap-3 px-4">
-                      <span className={rowIcon} aria-hidden="true">
-                        <Link2 className="h-4 w-4" />
-                      </span>
-                      <Label htmlFor={`link-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
-                        Link
-                      </Label>
+                    <div className="flex flex-col px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className={rowIcon} aria-hidden="true">
+                          <Link2 className="h-4 w-4" />
+                        </span>
+                        <Label htmlFor={`link-${project.id}`} className="shrink-0 text-[13px] font-medium text-foreground/90">
+                          Link
+                        </Label>
+                      </div>
                       <Input
                         id={`link-${project.id}`}
                         type="url"
@@ -609,9 +620,32 @@ export default function App() {
                         placeholder="figma.com/design/…"
                         value={project.link}
                         onChange={(e) => updateProject(project.id, "link", e.target.value)}
-                        className={cn(rowInput, "min-w-0 flex-1")}
+                        className={cn(rowInput, "min-w-0 flex-1 pl-11 text-left sm:pl-0 sm:text-right")}
                       />
                     </div>
+                  </div>
+
+                  {/* Remarks: free-form, optional, multi-line. Full-width so
+                      it works the same stacked on mobile and inline on desktop. */}
+                  <div className="mt-4 space-y-1.5">
+                    <Label htmlFor={`remarks-${project.id}`} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                      <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remarks
+                      <span className="text-white/30">(optional)</span>
+                    </Label>
+                    <textarea
+                      id={`remarks-${project.id}`}
+                      rows={2}
+                      placeholder="Anything else to note…"
+                      value={project.remarks}
+                      onChange={(e) => updateProject(project.id, "remarks", e.target.value)}
+                      onInput={(e) => {
+                        const el = e.currentTarget;
+                        el.style.height = "auto";
+                        el.style.height = `${el.scrollHeight}px`;
+                      }}
+                      className="min-h-[52px] w-full resize-none overflow-hidden rounded-2xl border border-transparent bg-black/[0.04] px-4 py-3 text-[15px] leading-relaxed text-foreground shadow-none transition-colors outline-none placeholder:text-white/25 hover:bg-black/[0.06] focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-white/[0.08] dark:hover:bg-white/[0.1] dark:focus-visible:bg-card"
+                    />
                   </div>
                 </CardContent>
               </Card>
