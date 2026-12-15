@@ -143,6 +143,19 @@
     linear-gradient(135deg, #10305f 0%, #0a1e40 55%, #06142e 100%);
 }
 
+/* ---------- WhatsApp preview surface ---------- */
+
+/* Deep navy instead of flat WhatsApp black: a soft blue glow pooling at
+   the top over a faint dot texture (a nod to the chat wallpaper), so the
+   green bubble sits in the app's night palette. */
+.preview-surface {
+  background-color: #071630;
+  background-image:
+    radial-gradient(420px 180px at 50% -20%, rgb(47 155 255 / 0.18), transparent 65%),
+    radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: auto, 18px 18px;
+}
+
 /* ---------- Task focus: one task at a time ---------- */
 
 /* Gentle snapping: when a scroll settles near a task card's top edge,

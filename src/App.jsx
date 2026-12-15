@@ -625,7 +625,7 @@ export default function App() {
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">{message.length}</span>
             </div>
 
-            <div className={cn("px-4 py-4 sm:px-5", "bg-[#0b141a]")}>
+            <div className={cn("px-4 py-4 sm:px-5", "preview-surface")}>
               <div
                 key={bubblePopKey}
                 className={cn(
