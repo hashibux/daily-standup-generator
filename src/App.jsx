@@ -29,14 +29,17 @@ import ReportHero from "./components/ReportHero";
 import { ensureUnlock, isMuted, setMuted, preloadSfx } from "./lib/fireworks-sound";
 
 const STATUS_PRESETS = [
+  // "None" clears the status entirely — meeting-type tasks have no status,
+  // and buildMessage omits empty statuses from the report.
+  { label: "No status", short: "None", value: "", tone: "none" },
   { label: "🟢 Ready", short: "Ready", value: "🟢 Ready", tone: "ready" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
-  { label: "🟡 In Progress", short: "In Progress", value: "🟡 In Progress", tone: "progress" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
+  { label: "🟡 In Progress", short: "Progress", value: "🟡 In Progress", tone: "progress" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
   { label: "🔴 Blocked / Needs Review", short: "Blocked", value: "🔴 Blocked or Needs Review", tone: "blocked" }, // taste-skill-ignore: status emoji is message content, flows into WhatsApp output
 ];
 
-// Status hues are data, not decoration: the number badge and the preset
-// dot borrow the hue of the task's current status (green/amber/red), so
-// tasks tell apart at a glance by meaning, not by rainbow.
+// Status hues are data, not decoration: the preset dot, segmented pill
+// and bookmark borrow the hue of the task's current status
+// (green/amber/red). The number badge stays neutral and static.
 const STATUS_TONES = {
   ready: { text: "#30d158" },
   progress: { text: "#ff9f0a" },
@@ -49,13 +52,6 @@ function statusTone(status) {
   if (/ready/.test(s)) return STATUS_TONES.ready;
   if (/progress/.test(s)) return STATUS_TONES.progress;
   return null;
-}
-
-function badgeStyle(status) {
-  const tone = statusTone(status);
-  return tone
-    ? { backgroundColor: `${tone.text}26`, color: tone.text }
-    : { backgroundColor: "rgb(255 255 255 / 0.1)", color: "var(--color-foreground)" };
 }
 
 const CELEBRATION_TOASTS = [
@@ -83,14 +79,30 @@ function scrollToFooter() {
   const root = document.documentElement;
   const reduce = prefersReducedMotion();
   root.style.scrollSnapType = "none";
+
+  // Restoring snap on a fixed timer yanked the page back up after landing
+  // at the bottom (proximity-snap grabbed the last task card). Instead,
+  // wait for scrolling to settle, pin to the exact bottom, then restore —
+  // the footer has its own snap point (index.css), so restoring snap
+  // while parked at the bottom is a no-op rather than a jump.
+  let settleTimer = 0;
+  const restore = () => {
+    window.clearTimeout(settleTimer);
+    window.clearTimeout(scrollToFooter.failsafe);
+    window.removeEventListener("scroll", onScroll);
+    root.style.scrollSnapType = "";
+  };
+  const onScroll = () => {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      window.scrollTo({ top: root.scrollHeight, behavior: "instant" });
+      settleTimer = window.setTimeout(restore, reduce ? 0 : 300);
+    }, 200);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  scrollToFooter.failsafe = window.setTimeout(restore, 4000);
   footer.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
-  window.clearTimeout(scrollToFooter.timer);
-  scrollToFooter.timer = window.setTimeout(
-    () => {
-      root.style.scrollSnapType = "";
-    },
-    reduce ? 0 : 1000
-  );
 }
 
 // Brand mark from the header design: white rounded tile + cyan squiggle.
@@ -447,10 +459,7 @@ export default function App() {
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <span
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
-                        style={badgeStyle(project.status)}
-                      >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.1] text-xs font-semibold tabular-nums text-foreground">
                         {idx + 1}
                       </span>
                       <span className="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
@@ -494,24 +503,25 @@ export default function App() {
                       merged). The full status text stays editable in the
                       grouped rows below. */}
                   <div
-                    className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-white/[0.06] p-1"
+                    className="mt-4 grid grid-cols-4 gap-1 rounded-full bg-white/[0.06] p-1"
                     role="group"
                     aria-label="Status presets"
                   >
                     {STATUS_PRESETS.map((preset) => {
                       const active = project.status.trim() === preset.value;
+                      const tone = preset.tone === "none" ? null : STATUS_TONES[preset.tone].text;
                       return (
                         <button
                           key={preset.label}
                           type="button"
                           aria-pressed={active}
+                          aria-label={preset.label}
                           onClick={() => updateProject(project.id, "status", preset.value)}
                           style={
                             active
-                              ? {
-                                  backgroundColor: `${STATUS_TONES[preset.tone].text}26`,
-                                  color: STATUS_TONES[preset.tone].text,
-                                }
+                              ? tone
+                                ? { backgroundColor: `${tone}26`, color: tone }
+                                : { backgroundColor: "rgb(255 255 255 / 0.14)", color: "var(--foreground)" }
                               : undefined
                           }
                           className={cn(
@@ -519,11 +529,18 @@ export default function App() {
                             active ? "animate-pill-pop" : "text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
                           )}
                         >
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: STATUS_TONES[preset.tone].text }}
-                          />
+                          {tone ? (
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: tone }}
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full border border-current opacity-70"
+                            />
+                          )}
                           {preset.short}
                         </button>
                       );

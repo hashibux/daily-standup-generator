@@ -174,6 +174,13 @@ html {
   scroll-margin-top: 140px;
 }
 
+/* The footer's own snap point at the very bottom: without it, restoring
+   proximity-snap while parked at the bottom snaps back up to the last
+   task card. With it, the bottom is a resting point like any card. */
+#site-footer {
+  scroll-snap-align: end;
+}
+
 /* Never fight the on-screen keyboard: suspend snapping while a field
    is focused. Unsupported browsers simply keep snapping. */
 html:has(input:focus, textarea:focus) {

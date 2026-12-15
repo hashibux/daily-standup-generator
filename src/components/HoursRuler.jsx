@@ -181,8 +181,6 @@ export default function HoursRuler({ id, value, onChange }) {
           );
         })}
       </div>
-
-      <p className="text-center text-xs text-muted-foreground">Type a value or pick a preset · 0–12h in 30-min steps</p>
     </div>
   );
 }
